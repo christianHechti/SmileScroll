@@ -1,0 +1,83 @@
+{% extends "basis.html" %}
+
+{% block titel %}Prompt — {{ kanal }}{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Der Prompt</h1>
+  <p class="unterzeile">
+    Zusammen mit dem Artikel in die Claude-App geben. Was zurückkommt, ist das
+    fertige Skript als JSON — einfügen unter <a href="/import">Skript einlesen</a>.
+  </p>
+  <form method="get" action="/prompt" class="artikel-holen">
+    <label>
+      Link zum Artikel — der Text wird gleich mitkopiert
+      <input type="url" name="url" value="{{ url }}" placeholder="https://…" inputmode="url">
+    </label>
+    <button type="submit" class="neben">Artikel holen</button>
+  </form>
+  {% if fehler %}
+  <div class="meldung fehler"><p>{{ fehler }}</p>
+    {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
+    <form method="get" action="/prompt">
+      <input type="hidden" name="url" value="{{ url }}">
+      <input type="hidden" name="trotzdem" value="1">
+      <button type="submit" class="neben">Trotzdem holen</button>
+    </form>
+  </div>
+  {% elif artikel %}
+  <div class="meldung gut"><p><strong>{{ artikel.title }}</strong> —
+    {{ artikel.word_count }} Wörter angehängt. Ohne Text erfindet die KI
+    Allgemeines; mit ihm kann sie Namen, Zahlen und Orte nennen.</p></div>
+  {% else %}
+  <p class="lineal-notiz">Ohne Artikeltext liest die KI nur den Link — und
+    der lässt sich oft nicht öffnen. Dann schreibt sie Sätze, die ohne
+    Artikel gehen.</p>
+  {% endif %}
+
+  <div class="knopfreihe prompt-knoepfe">
+    <button type="button" class="haupt" id="prompt-kopieren">In die Zwischenablage</button>
+    <span class="lineal-notiz">{{ prompt | length }} Zeichen · aus <code>prompts/manuell.md</code></span>
+  </div>
+  <pre class="prompt-text" id="prompt-text">{{ prompt }}</pre>
+  <button type="button" class="neben" id="prompt-kopieren-unten">In die Zwischenablage</button>
+</div>
+{% endblock %}
+
+{% block skript %}
+<script>
+(function () {
+  const text = document.getElementById("prompt-text").textContent;
+
+  // Die Zwischenablage gibt der Browser nur auf sicheren Seiten frei
+  // (127.0.0.1 und die https-Adresse im WLAN). Sonst ueber eine unsichtbare
+  // Textauswahl.
+  async function kopieren(knopf) {
+    let geklappt = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      geklappt = true;
+    } catch (e) {
+      const feld = document.createElement("textarea");
+      feld.value = text;
+      feld.setAttribute("readonly", "");
+      feld.style.position = "fixed";
+      feld.style.opacity = "0";
+      document.body.appendChild(feld);
+      feld.select();
+      feld.setSelectionRange(0, text.length);  // iOS waehlt sonst nichts aus
+      geklappt = document.execCommand("copy");
+      feld.remove();
+    }
+    const vorher = knopf.textContent;
+    knopf.textContent = geklappt ? "Kopiert ✓" : "Kopieren fehlgeschlagen";
+    setTimeout(() => { knopf.textContent = vorher; }, 2000);
+  }
+
+  ["prompt-kopieren", "prompt-kopieren-unten"].forEach(id => {
+    const knopf = document.getElementById(id);
+    knopf.addEventListener("click", () => kopieren(knopf));
+  });
+})();
+</script>
+{% endblock %}

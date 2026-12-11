@@ -1,0 +1,59 @@
+[project]
+name = "goodnews-shorts"
+version = "0.1.0"
+description = "Pipeline from a news article URL to a broadcast-ready 9:16 short"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "typer>=0.15",
+    "pydantic>=2.10",
+    "pyyaml>=6.0",
+    "trafilatura>=2.0",
+    "httpx>=0.28",
+    "anthropic>=0.45",
+    "python-dotenv>=1.0",
+    "rich>=13.9",
+    "structlog>=24.4",
+    "pillow>=11.0",
+    "fastapi>=0.141.1",
+    "uvicorn[standard]>=0.52.0",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.32",
+]
+
+[project.optional-dependencies]
+# Der Export als offene Timeline fuer Schnittprogramme.
+schnitt = ["opentimelineio>=0.17"]
+
+[project.scripts]
+shorts = "goodnews_shorts.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-mock>=3.14",
+    "ruff>=0.9",
+    # War zuvor nur von Hand ins venv installiert und damit nirgends
+    # deklariert. 'uv run' gleicht das venv gegen die Lockdatei ab und hat es
+    # dabei entfernt -- danach wurden Tests stumm uebersprungen. Hier steht es,
+    # damit die Testsuite vollstaendig laeuft.
+    "opentimelineio>=0.17",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/goodnews_shorts"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

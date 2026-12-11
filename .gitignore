@@ -1,0 +1,41 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+output/
+.pytest_cache/
+.ruff_cache/
+assets/models/
+
+# Lokale Einstellungen, nicht teilen
+.claude/settings.local.json
+
+# Gemessenes Sprechtempo, haengt am Rechner
+.tempo.json
+
+# Vorschau-Konfiguration der Entwicklungsumgebung
+.claude/launch.json
+
+# macOS-Krempel
+.DS_Store
+
+# Zugangsschluessel fuer YouTube und TikTok
+.zugang/
+
+# Die Website (smilescroll.de) wird getrennt gepflegt und gehoert nicht ins Repo
+website/
+assets/rueckblick/
+# Referenzaufnahme fuer den Stimmklon -- eigene Stimme
+assets/stimme/
+# Endcard-Satz in eigener Stimme -- daraus liesse sich die Stimme klonen
+assets/marke/endcard_stimme.m4a
+
+# Vorschlagslisten der Themensuche
+.themen/
+
+# Persoenliche Notizen und Demo-Videos gehoeren nicht ins Repo
+InfosSmilescrollVertrieb.rtf
+SmileScroll_Demo_TikTok.mp4
+
+# Foerderantraege -- intern, nicht ins Repo
+docs/antraege/

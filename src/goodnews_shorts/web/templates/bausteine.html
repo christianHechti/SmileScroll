@@ -1,0 +1,16 @@
+{# Wiederverwendete Bausteine. Hier landet, was an zwei Stellen gleich
+   aussehen muss -- sonst driften die Fassungen auseinander. #}
+
+{# Dateiauswahl mit eigener Beschriftung.
+
+   Der Knopf des Browsers traegt nicht in jeder Umgebung einen Text; auf
+   dunklem Grund bleibt dann ein leeres Kaestchen stehen. Das Label
+   umschliesst das Feld, damit Klick und Tastatur weiter funktionieren. #}
+{% macro dateiwahl(name, knopf, stand, akzeptiert="", beschriftung="") -%}
+<label class="dateiwahl">
+  <input type="file" name="{{ name }}" {% if akzeptiert %}accept="{{ akzeptiert }}"{% endif %}
+         aria-label="{{ beschriftung or knopf }}">
+  <span class="dateiwahl-knopf">{{ knopf }}</span>
+  <span class="dateiwahl-name">{{ stand }}</span>
+</label>
+{%- endmacro %}

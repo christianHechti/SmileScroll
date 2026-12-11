@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Zum Home-Bildschirm: startet am iPhone ohne Safari-Leisten, wie eine App. #}
+  <meta name="theme-color" content="#151920">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Shorts">
+  <link rel="apple-touch-icon" href="/static/app-icon-180.png">
+  <title>{% block titel %}{{ kanal }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/stil.css?v={{ stil_version | default(0) }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%231B2029'/><rect x='5' y='3' width='6' height='10' rx='1' fill='%23C8873F'/></svg>">
+</head>
+<body>
+  <header class="kopf">
+    <div class="kopf-inhalt">
+      <a class="marke" href="/">gute<span>·</span>nachrichten</a>
+      <nav><a href="/">Heute</a> <a href="/archiv">Archiv</a> <a href="/themen">Themen</a> <a href="/rueckblick">Rückblick</a> <a href="/einstellungen">Einstellungen</a></nav>
+    </div>
+  </header>
+  <main>
+    {# Der Prozess laedt Code nicht neu. Ohne diesen Hinweis baut man mit dem
+       Stand von vor zwei Tagen weiter und sucht den Fehler woanders. #}
+    {% if veraltet %}
+    <div class="meldung fehler">
+      <p><strong>Veralteter Serverprozess.</strong> {{ veraltet }}</p>
+    </div>
+    {% endif %}
+    {% for f in autopilot_fehler | default([]) %}
+    <div class="meldung fehler autopilot-fehler">
+      <p><strong>{{ f.name }}: {{ f.anzahl }} {{ "Video" if f.anzahl == 1 else "Videos" }} nicht hochgeladen.</strong> {{ f.grund }}</p>
+      {% if f.neu_verbinden | default(true) %}
+      <p class="hinweis">Der Autopilot versucht es alle paar Stunden wieder.
+        <a href="/verbinden/{{ f.plattform }}?zurueck={{ pfad | default('/') | urlencode }}">Neu verbinden</a> — danach geht es in der nächsten Minute weiter.</p>
+      {% else %}
+      <p class="hinweis">Der Autopilot schickt es von selbst, sobald wieder Platz ist.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% block inhalt %}{% endblock %}
+  </main>
+  {% block skript %}{% endblock %}
+</body>
+</html>

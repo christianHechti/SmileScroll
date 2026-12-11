@@ -1,0 +1,124 @@
+{% extends "basis.html" %}
+
+{# Was die Themensuche gefunden hat. Mit themensuche.skripte_schreiben
+   entstehen daraus gleich Skripte -- die stehen dann auf "Heute" zum
+   Freigeben; hier steht, woraus sie kamen und was uebersprungen wurde. #}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Themen</h1>
+  <p class="unterzeile">
+    {% if autopilot.naechste_suche %}Die Suche läuft von selbst, nächste {{ autopilot.naechste_suche }}.{% endif %}
+    {% if skripte_schreiben %}Zu jedem Vorschlag entsteht gleich ein Skript zum Freigeben.{% endif %}
+  </p>
+
+  {% set job = themen.job %}
+  {% set liste = themen.liste %}
+  <div class="knopfreihe themen-kopf">
+    <form method="post" action="/themen/suchen">
+      <button type="submit" class="neben" {% if job and job.status == "laeuft" %}disabled{% endif %}>
+        {% if job and job.status == "laeuft" %}Suche läuft …{% else %}Jetzt Themen suchen{% if skripte_schreiben %} und Skripte schreiben{% endif %}{% endif %}
+      </button>
+    </form>
+    <span class="lineal-notiz" id="themen-stand">
+      {% if job and job.status == "laeuft" %}
+        <span class="spinner"></span> <span id="themen-schritt">{{ job.schritt }}</span>
+      {% elif liste %}
+        Suche vom {{ liste.erstellt.astimezone().strftime("%d.%m., %H:%M") }} Uhr —
+        {{ liste.gelesen }} Meldungen gelesen, {{ liste.bewertet }} bewertet von {{ liste.modell }}.
+      {% else %}
+        Noch keine Suche gelaufen. Sie dauert rund eine Minute.
+      {% endif %}
+    </span>
+  </div>
+
+  {% if job and job.status == "fehler" %}
+  <div class="meldung fehler">
+    <p>Themensuche abgebrochen: {{ job.meldung }}</p>
+    {% if job.hinweis %}<p class="hinweis">{{ job.hinweis }}</p>{% endif %}
+  </div>
+  {% endif %}
+  {% if liste and liste.feedfehler %}
+  <p class="lineal-notiz">
+    Nicht gelesen: {% for name, grund in liste.feedfehler.items() %}{{ grund }}{% if not loop.last %}; {% endif %}{% endfor %}
+  </p>
+  {% endif %}
+
+  {% if themen.kandidaten %}
+  <ul class="themenliste">
+    {% for eintrag in themen.kandidaten %}
+    {% set k = eintrag.k %}
+    <li>
+      <span class="themen-punkte" title="Punkte von {{ liste.modell }}, 0 bis 10">{{ k.punkte }}</span>
+      <div class="themen-text">
+        <a href="{{ k.meldung.url }}" target="_blank" rel="noopener" class="themen-titel">{{ k.meldung.titel }}</a>
+        <p class="themen-grund">{{ k.grund }}</p>
+        <p class="themen-quelle">
+          <span class="zustand">{{ k.meldung.quelle }}</span>
+          <span class="zustand">{{ k.meldung.sprache }}</span>
+          {% if k.art and k.art != "keins" %}<span class="zustand">{{ k.art }}</span>{% endif %}
+        </p>
+      </div>
+      {% if eintrag.projekt %}
+        <a href="/projekt/{{ eintrag.projekt }}" class="knopf neben">Zum Projekt</a>
+      {% else %}
+        <form method="post" action="/neu">
+          <input type="hidden" name="url" value="{{ k.meldung.url }}">
+          <button type="submit" class="haupt">Skript schreiben</button>
+        </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="lineal-notiz">
+    Die Punkte vergibt das Sprachmodell — ein Vorschlag, kein Urteil. Vor dem
+    Freigeben das Skript gegen den Artikel lesen.
+  </p>
+  {% elif liste and not (job and job.status == "laeuft") %}
+  <p class="leer">Kein Skript aus der letzten Suche — nichts mit mindestens {{ mindestpunkte }} Punkten, oder alles gesperrt.</p>
+  {% endif %}
+
+  {% if themen.verworfen %}
+  <details class="themen-verworfen">
+    <summary>{{ themen.verworfen | length }} übersprungen</summary>
+    <ul>
+      {% for eintrag in themen.verworfen %}
+      {% set v = eintrag.v %}
+      <li>
+        <span class="zustand">{{ v.art }}</span>
+        <a href="{{ v.kandidat.meldung.url }}" target="_blank" rel="noopener">{{ v.kandidat.meldung.titel }}</a>
+        <span class="themen-grund">— {{ v.kandidat.meldung.quelle }}, {{ v.kandidat.punkte }} Punkte. {{ v.grund }}</span>
+        {% if eintrag.projekt %}<a href="/projekt/{{ eintrag.projekt }}">Zum Projekt</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block skript %}
+{% if themen.job and themen.job.status == "laeuft" %}
+<script>
+  // Stand der Themensuche abfragen; am Ende neu laden, damit die Liste kommt.
+  // Bewusst kein Neuladen vorher -- im Linkfeld oben tippt man vielleicht gerade.
+  const themenSchritt = document.getElementById("themen-schritt");
+  async function themenAbfragen() {
+    try {
+      const antwort = await fetch("/themen/stand");
+      if (antwort.ok) {
+        const stand = await antwort.json();
+        if (stand.job) {
+          themenSchritt.textContent = stand.job.schritt || "läuft";
+          if (stand.job.status !== "laeuft") { location.reload(); return; }
+        }
+      }
+      setTimeout(themenAbfragen, 2500);
+    } catch (e) {
+      setTimeout(themenAbfragen, 6000);
+    }
+  }
+  setTimeout(themenAbfragen, 2500);
+</script>
+{% endif %}
+{% endblock %}

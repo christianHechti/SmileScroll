@@ -1,0 +1,13 @@
+{
+  "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "z_image_turbo-Q4_K_M.gguf"}, "_meta": {"title": "Z-Image Turbo (GGUF Q4)"}},
+  "2": {"class_type": "CLIPLoaderGGUF", "inputs": {"clip_name": "Qwen3-4B-Q4_K_M.gguf", "type": "lumina2"}, "_meta": {"title": "Qwen3-4B"}},
+  "3": {"class_type": "ModelSamplingAuraFlow", "inputs": {"shift": 3, "model": ["1", 0]}, "_meta": {"title": "Shift"}},
+  "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["2", 0]}, "_meta": {"title": "positive"}},
+  "5": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["4", 0]}, "_meta": {"title": "Ohne Negativ (Turbo: CFG 1)"}},
+  "6": {"class_type": "EmptySD3LatentImage", "inputs": {"width": 1088, "height": 1920, "batch_size": 1}, "_meta": {"title": "Rechenformat"}},
+  "7": {"class_type": "KSampler", "inputs": {"seed": 0, "steps": 9, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "denoise": 1, "model": ["3", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0]}, "_meta": {"title": "KSampler"}},
+  "8": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}, "_meta": {"title": "FLUX.1-VAE"}},
+  "9": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["8", 0]}, "_meta": {"title": "VAE Decode"}},
+  "10": {"class_type": "ImageScale", "inputs": {"upscale_method": "lanczos", "width": 1080, "height": 1920, "crop": "center", "image": ["9", 0]}, "_meta": {"title": "Ausgabeformat"}},
+  "11": {"class_type": "SaveImage", "inputs": {"filename_prefix": "zimage", "images": ["10", 0]}, "_meta": {"title": "Speichern"}}
+}

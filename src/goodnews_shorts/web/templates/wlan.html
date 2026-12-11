@@ -1,0 +1,45 @@
+{% extends "basis.html" %}
+
+{% block titel %}WLAN — {{ kanal }}{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Vom Handy aus</h1>
+  {% if not zugang %}
+  <p class="unterzeile">
+    Der WLAN-Zugang ist aus. Starten mit <code>uv run shorts web --wlan</code>.
+  </p>
+  {% else %}
+  <p class="unterzeile">
+    Im selben WLAN wie dieser Mac öffnet das Handy die Oberfläche unter:
+  </p>
+  <ul class="wlan-links">
+    {% for link in links %}<li><code>{{ link }}</code></li>{% endfor %}
+  </ul>
+  <p>Schlüssel: <code class="wlan-schluessel">{{ zugang.schluessel }}</code></p>
+  <p class="lineal-notiz">
+    Oder gleich mit Schlüssel: <code>{{ links[0] }}/?schluessel={{ zugang.schluessel }}</code>
+  </p>
+
+  <h2>Einmalig: das Zertifikat aufs iPhone</h2>
+  <p class="lineal-notiz" style="margin-bottom:0.6rem">
+    Ohne Zertifikat warnt Safari vor der Seite, und das Mikrofon bleibt zu.
+  </p>
+  <ol class="wlan-schritte">
+    <li>Am iPhone in Safari <code>{{ links[0] }}/zertifikat</code> öffnen. Safari
+      warnt, die Verbindung sei nicht privat — <em>Details einblenden</em>,
+      dann <em>diese Website besuchen</em>. Das Profil wird geladen.</li>
+    <li><em>Einstellungen → Allgemein → VPN und Geräteverwaltung</em>:
+      „goodnews-shorts WLAN“ antippen und installieren.</li>
+    <li><em>Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen</em>:
+      „goodnews-shorts WLAN“ einschalten.</li>
+    <li>Safari neu laden — die Warnung ist weg. Schlüssel eingeben, fertig.</li>
+  </ol>
+  <p class="lineal-notiz">
+    Das Zertifikat gilt nur für diese Oberfläche. Ändert sich die Adresse des
+    Macs im WLAN, stellt <code>shorts web --wlan</code> beim nächsten Start
+    selbst ein neues aus; auf dem iPhone muss nichts nachinstalliert werden.
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,276 @@
+{% extends "basis.html" %}
+
+{# Heute: die zwei Entscheidungen, die beim Menschen bleiben -- Skripte
+   freigeben, fertige Videos auswaehlen. Was von selbst laeuft, steht unten in
+   einer Zeile. Themen und Einstellungen haben eigene Seiten. #}
+
+{% block inhalt %}
+{% set h = heute %}
+{% set offen = h.freigeben | length + h.einsprechen | length + h.auswaehlen | length %}
+<div class="schmal">
+  <h1>Heute</h1>
+  <p class="unterzeile">
+    {% if offen %}
+      {% if h.freigeben %}{{ h.freigeben | length }} {{ "Skript" if h.freigeben | length == 1 else "Skripte" }} zum Freigeben{% endif %}
+      {%- if h.freigeben and (h.auswaehlen or h.einsprechen) %}, {% endif %}
+      {%- if h.auswaehlen %}{{ h.auswaehlen | length }} {{ "Video" if h.auswaehlen | length == 1 else "Videos" }} zum Auswählen{% endif %}
+      {%- if h.auswaehlen and h.einsprechen %}, {% endif %}
+      {%- if h.einsprechen %}{{ h.einsprechen | length }} zum Einsprechen{% endif %}.
+    {% else %}
+      Nichts zu entscheiden. Der Rest läuft von selbst.
+    {% endif %}
+  </p>
+
+  {% if fehler %}
+  <div class="meldung fehler">
+    <p>{{ fehler }}</p>
+    {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
+  </div>
+  {% elif hinweis %}
+  <div class="meldung">
+    <p>{{ hinweis }}</p>
+  </div>
+  {% endif %}
+
+  {% if h.freigeben %}
+  <section class="heute-abschnitt" id="freigeben">
+    <h2>Skript lesen und freigeben <span class="zutun-zahl">{{ h.freigeben | length }}</span></h2>
+    <p class="lineal-notiz">Gegen den Artikel lesen, dann freigeben. Danach macht die Nacht Bilder, Stimme und Video.</p>
+    <ul class="projektliste freigabeliste">
+      {% for p in h.freigeben %}
+      <li>
+        <a href="/projekt/{{ p.name }}">
+          <span class="titel">{{ p.titel }}</span>
+          {% if p.anfang %}<span class="anfang">„{{ p.anfang }}“</span>{% endif %}
+          <span class="marken">
+            <span class="zustand datum" title="Erstellt">{{ p.erstellt }}</span>
+            {% if p.laeuft %}
+              <span class="zustand laeuft">läuft</span>
+            {% elif p.blocker %}
+              <span class="zustand befund-blocker" title="Die Faktenprüfung hat Stellen gefunden, die der Artikel nicht deckt">{{ p.blocker }} nicht gedeckt</span>
+            {% elif p.befunde %}
+              <span class="zustand offen" title="Hinweise der Faktenprüfung">{{ p.befunde }} {{ "Hinweis" if p.befunde == 1 else "Hinweise" }}</span>
+            {% elif p.befunde == 0 %}
+              <span class="zustand fertig" title="Die Faktenprüfung hat nichts gefunden">Fakten ohne Befund</span>
+            {% endif %}
+          </span>
+        </a>
+        <form method="post" action="/projekt/{{ p.name }}/loeschen"
+              onsubmit="return confirm('„{{ p.titel }}“ in den Papierkorb legen?')">
+          <button type="submit" class="wegraeumen" {% if p.laeuft %}disabled{% endif %}
+                  title="In den Papierkorb legen"
+                  aria-label="„{{ p.titel }}“ in den Papierkorb legen">×</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if h.einsprechen %}
+  <section class="heute-abschnitt" id="einsprechen">
+    {% set nur_rueckblicke = h.einsprechen | rejectattr("rueckblick") | list | length == 0 %}
+    <h2>{{ "Wochenrückblick einsprechen" if nur_rueckblicke else "Einsprechen" }} <span class="zutun-zahl">{{ h.einsprechen | length }}</span></h2>
+    <p class="lineal-notiz">Hier fehlen Aufnahmen. Danach baut sich das Video von selbst.</p>
+    {% with projekte = h.einsprechen %}{% include "_projektliste.html" %}{% endwith %}
+  </section>
+  {% endif %}
+
+  {% if h.auswaehlen %}
+  <section class="heute-abschnitt" id="auswaehlen">
+    <h2>Ansehen und auswählen <span class="zutun-zahl">{{ h.auswaehlen | length }}</span></h2>
+    <p class="lineal-notiz">
+      {% if vormerken_an %}
+      Was du vormerkst, lädt der Autopilot hoch{% if "youtube" in autopilot.plattformen %}: YouTube eins je Tag{% if hochlade_termin %}, das nächste frühestens {{ hochlade_termin }} Uhr{% endif %}{% endif %}{% if autopilot.tiktok %}, TikTok als Entwurf{% if autopilot.tiktok_uhrzeit %} am selben Tag um {{ autopilot.tiktok_uhrzeit }} Uhr{% endif %}{% endif %}.
+      Den Rest wegräumen oder liegen lassen.
+      {% else %}
+      Fertig gebaut. Veröffentlicht wird auf der Projektseite.
+      {% endif %}
+    </p>
+    <div class="karten">
+      {% for p in h.auswaehlen %}
+      <article class="karte">
+        <div class="karte-video">
+          {% if p.vorschaubild %}
+          <button type="button" class="abspielen"
+                  data-video="/projekt/{{ p.name }}/datei/short.mp4?v={{ p.video_version }}"
+                  aria-label="„{{ p.titel }}“ abspielen">
+            <img src="/projekt/{{ p.name }}/datei/thumbnail.png?v={{ p.vorschaubild }}" alt="" loading="lazy">
+            <span class="abspielen-zeichen" aria-hidden="true">▶</span>
+          </button>
+          {% else %}
+          <video controls playsinline preload="metadata"
+                 src="/projekt/{{ p.name }}/datei/short.mp4?v={{ p.video_version }}"></video>
+          {% endif %}
+        </div>
+        <div class="karte-text">
+          <a href="/projekt/{{ p.name }}" class="karte-titel">{{ p.titel }}</a>
+          <span class="zustand datum">{{ p.erstellt }}</span>
+          {% if p.rueckblick %}<span class="zustand">Wochenrückblick</span>{% endif %}
+        </div>
+        <div class="karte-knoepfe">
+          {% if vormerken_an %}
+          <form method="post" action="/projekt/{{ p.name }}/vormerken">
+            <input type="hidden" name="an" value="1">
+            <input type="hidden" name="zurueck" value="/#auswaehlen">
+            <button type="submit" class="haupt" {% if p.laeuft %}disabled{% endif %}
+                    aria-label="„{{ p.titel }}“ zum Hochladen vormerken">Vormerken</button>
+          </form>
+          {% else %}
+          <a href="/projekt/{{ p.name }}" class="knopf neben">Veröffentlichen</a>
+          {% endif %}
+          <form method="post" action="/projekt/{{ p.name }}/loeschen"
+                onsubmit="return confirm('„{{ p.titel }}“ in den Papierkorb legen?')">
+            <button type="submit" class="neben" {% if p.laeuft %}disabled{% endif %}
+                    aria-label="„{{ p.titel }}“ in den Papierkorb legen">Wegräumen</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if h.geplant %}
+  <section class="heute-abschnitt" id="geplant">
+    <h2>Geplant <span class="zutun-zahl">{{ h.geplant | length }}</span></h2>
+    <ul class="geplantliste">
+      {% set tage = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] %}
+      {% for p in h.geplant %}
+      <li>
+        <a href="/projekt/{{ p.name }}" class="titel">{{ p.titel }}</a>
+        <span class="geplant-stand">
+          {% if p.gruppe == "hochladen" %}
+            {% if autopilot.job and autopilot.job.status == "laeuft" %}<span class="spinner"></span> lädt hoch{% else %}vorgemerkt, lädt in den nächsten Minuten hoch{% endif %}
+          {% endif %}
+          {% if p.youtube_geplant %}
+            <span class="zustand vorgemerkt">YouTube {{ tage[p.youtube_geplant.weekday()] }} {{ p.youtube_geplant.strftime("%d.%m., %H:%M") }}</span>
+          {% endif %}
+          {% if p.tiktok_entwurf %}
+            <span class="zustand offen">TikTok-Entwurf in der App posten</span>
+          {% elif p.tiktok_ab %}
+            <span class="zustand">TikTok-Entwurf kommt {{ tage[p.tiktok_ab.weekday()] }} {{ p.tiktok_ab.strftime("%d.%m., %H:%M") }}</span>
+          {% endif %}
+        </span>
+        {% if p.tiktok_entwurf %}
+        <form method="post" action="/projekt/{{ p.name }}/gepostet">
+          <button type="submit" class="neben klein"
+                  aria-label="„{{ p.titel }}“ ist auf TikTok gepostet">Gepostet</button>
+        </form>
+        <form method="post" action="/projekt/{{ p.name }}/tiktok/neu"
+              onsubmit="return confirm('Nur, wenn du den Entwurf in der TikTok-App gelöscht hast — sonst liegt er danach doppelt im Posteingang. Neu schicken?')">
+          <input type="hidden" name="zurueck" value="/#geplant">
+          <button type="submit" class="neben klein"
+                  aria-label="TikTok-Entwurf zu „{{ p.titel }}“ neu schicken">Neu schicken</button>
+        </form>
+        {% elif p.gruppe == "hochladen" %}
+        <form method="post" action="/projekt/{{ p.name }}/vormerken">
+          <input type="hidden" name="an" value="0">
+          <input type="hidden" name="zurueck" value="/#geplant">
+          <button type="submit" class="neben klein"
+                  aria-label="„{{ p.titel }}“ nicht hochladen">Zurücknehmen</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="heute-abschnitt von-selbst" id="von-selbst">
+    <h2>Läuft von selbst</h2>
+    <ul class="von-selbst-liste">
+      {% if nachtlauf_job and nachtlauf_job.status == "laeuft" %}
+      <li><span class="spinner"></span> <a href="/nachtlauf">Nachtlauf</a>: {{ nachtlauf_job.schritt }}</li>
+      {% elif h.nachts or h.bauen %}
+      <li>
+        Heute Nacht ab {{ nachtstart }} Uhr:
+        {% if h.nachts %}{{ h.nachts | length }} {{ "Projekt bekommt" if h.nachts | length == 1 else "Projekte bekommen" }} Bilder, Stimme und Video{% endif %}
+        {%- if h.nachts and h.bauen %}, {% endif %}
+        {%- if h.bauen %}{{ h.bauen | length }} {{ "bekommt" if h.bauen | length == 1 else "bekommen" }} Stimme und Video{% endif %}.
+        <a href="/nachtlauf">Nachtlauf</a>
+        <details class="von-selbst-details">
+          <summary>Welche?</summary>
+          {% with projekte = h.nachts + h.bauen %}{% include "_projektliste.html" %}{% endwith %}
+        </details>
+      </li>
+      {% else %}
+      <li>Für den <a href="/nachtlauf">Nachtlauf</a> liegt nichts an.</li>
+      {% endif %}
+      {% if h.haengt %}
+      <li>
+        {{ h.haengt | length }} {{ "Projekt hat" if h.haengt | length == 1 else "Projekte haben" }}
+        Bilder eines anderen Modells — der Nachtlauf nimmt sie nicht, auf der Projektseite neu rechnen.
+        {% with projekte = h.haengt %}{% include "_projektliste.html" %}{% endwith %}
+      </li>
+      {% endif %}
+      {% if autopilot.job and autopilot.job.status == "laeuft" %}
+      <li><span class="spinner"></span> Lädt hoch: {{ autopilot.job.schritt }}</li>
+      {% elif autopilot.job and autopilot.job.ergebnis %}
+      <li>Zuletzt hochgeladen: {{ autopilot.job.ergebnis }}.</li>
+      {% endif %}
+      {% if themen_job and themen_job.status == "laeuft" %}
+      <li><span class="spinner"></span> <a href="/themen">Themensuche</a>: {{ themen_job.schritt }}</li>
+      {% elif autopilot.naechste_suche %}
+      <li>Nächste <a href="/themen">Themensuche</a> {{ autopilot.naechste_suche }}, mit Skripten zum Freigeben.</li>
+      {% endif %}
+      {% if autopilot.naechster_rueckblick %}
+      <li>Nächster <a href="/rueckblick">Wochenrückblick</a> {{ autopilot.naechster_rueckblick }}.</li>
+      {% endif %}
+    </ul>
+  </section>
+
+  <details class="eigener-artikel" id="eigener-artikel" {% if fehler %}open{% endif %}>
+    <summary>Eigenen Artikel einreichen</summary>
+    <p class="lineal-notiz">Link auf den Artikel. Die Pipeline schreibt ein Skript und hält an, damit du es liest.</p>
+    <form method="post" action="/neu">
+      <div class="eingabe-zeile">
+        <input type="url" name="url" required
+               placeholder="https://…"
+               aria-label="Link auf den Artikel">
+        <button type="submit" class="haupt">Artikel holen</button>
+      </div>
+      <div class="schalter">
+        <label>
+          <input type="checkbox" name="allow_paywall" value="1">
+          Bezahlschranke übergehen
+        </label>
+        <label>
+          <input type="checkbox" name="ignore_robots" value="1">
+          robots.txt übergehen
+        </label>
+      </div>
+    </form>
+    <p class="lineal-notiz">
+      Kein Sprachmodell? <a href="/import">Fertiges Skript als JSON einlesen</a> —
+      den Prompt dafür gibt es unter <a href="/prompt">Prompt</a>.
+    </p>
+  </details>
+
+  <p class="lineal-notiz">
+    Weggeräumtes landet im Papierkorb, nicht im Nichts.
+    {% if h.archiviert %}Veröffentlichtes steht im <a href="/archiv">Archiv</a> ({{ h.archiviert }}).{% endif %}
+  </p>
+</div>
+{% endblock %}
+
+{% block skript %}
+<script>
+  // Vorschaubild antippen: erst dann das Video laden und abspielen. Sechs
+  // Videos auf einmal vorzuladen kostet am Handy spuerbar.
+  document.querySelectorAll(".abspielen").forEach((knopf) => {
+    knopf.addEventListener("click", () => {
+      const video = document.createElement("video");
+      video.src = knopf.dataset.video;
+      video.controls = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      knopf.replaceWith(video);
+    });
+  });
+  // Immer nur eins hoerbar.
+  document.addEventListener("play", (e) => {
+    document.querySelectorAll(".karte video").forEach((v) => { if (v !== e.target) v.pause(); });
+  }, true);
+</script>
+{% endblock %}

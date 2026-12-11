@@ -1,0 +1,2117 @@
+/* Die Farben kommen aus style.yaml: der Bildstil ist dort als "ochre and dusty
+   blue palette" beschrieben, die Untertitelfarbe ist #F2E8D5. Das Werkzeug
+   sieht aus wie die Videos, die es macht.
+
+   Eine einzige helle Flaeche auf der Seite: das Papier, auf dem das Skript
+   steht. Alles andere ist der dunkle Schreibtisch drumherum. */
+
+:root {
+  --grund: #1b2029;
+  --grund-tief: #151920;
+  --grund-hoch: #242b36;
+  --kante: #333d4b;
+
+  --papier: #f2e8d5;
+  --papier-tief: #e3d7bf;
+  --tinte: #23282f;
+  --tinte-blass: #6b6353;
+
+  --ocker: #c8873f;
+  --ocker-hell: #e0a460;
+  --staubblau: #8298b0;
+  --staubblau-blass: #5c6b7d;
+
+  --brick: #c4553d;
+  --salbei: #7d9a6a;
+
+  --schrift-anzeige: "Iowan Old Style", Charter, "Palatino Linotype", Palatino,
+    "Book Antiqua", Georgia, serif;
+  --schrift-ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --schrift-daten: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --spalte: 44rem;
+  --radius: 3px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--staubblau);
+  font-family: var(--schrift-ui);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--ocker-hell);
+  text-decoration-color: color-mix(in srgb, var(--ocker-hell) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ocker-hell);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- Kopf */
+
+.kopf {
+  border-bottom: 1px solid var(--kante);
+  background: var(--grund-tief);
+}
+
+.kopf-inhalt {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  align-items: baseline;
+  gap: 1.2rem;
+}
+
+.marke {
+  font-family: var(--schrift-anzeige);
+  font-size: 1.15rem;
+  color: var(--papier);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.marke span {
+  color: var(--ocker);
+}
+
+.kopf nav {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+.kopf nav a + a {
+  margin-left: 1.1rem;
+}
+
+/* --------------------------------------------------------------- Seite */
+
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 5rem;
+}
+
+.schmal {
+  max-width: var(--spalte);
+}
+
+h1 {
+  font-family: var(--schrift-anzeige);
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--papier);
+  margin: 0 0 0.4rem;
+}
+
+h2 {
+  font-family: var(--schrift-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--staubblau-blass);
+  margin: 2.6rem 0 1rem;
+}
+
+.unterzeile {
+  color: var(--staubblau-blass);
+  font-size: 0.9rem;
+  margin: 0 0 2rem;
+}
+
+.unterzeile a {
+  color: var(--staubblau);
+}
+
+/* ------------------------------------------------------------ Formular */
+
+.eingabe-zeile {
+  display: flex;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+input[type="url"],
+input[type="text"],
+input[type="datetime-local"] {
+  flex: 1;
+  min-width: 0;
+  background: var(--grund-hoch);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  color: var(--papier);
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.75rem 0.9rem;
+}
+
+input::placeholder {
+  color: var(--staubblau-blass);
+}
+
+input[type="url"]:focus,
+input[type="text"]:focus,
+input[type="datetime-local"]:focus {
+  border-color: var(--ocker);
+  outline: none;
+}
+
+.schalter {
+  display: flex;
+  gap: 1.4rem;
+  margin-top: 0.9rem;
+  font-size: 0.85rem;
+  color: var(--staubblau-blass);
+  flex-wrap: wrap;
+}
+
+.schalter label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--ocker);
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ------------------------------------------------------------- Knoepfe */
+
+button,
+.knopf {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  padding: 0.75rem 1.3rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.haupt {
+  background: var(--ocker);
+  color: #1a1206;
+  border-color: var(--ocker);
+}
+
+.haupt:hover {
+  background: var(--ocker-hell);
+  border-color: var(--ocker-hell);
+}
+
+.neben {
+  background: transparent;
+  color: var(--staubblau);
+  border-color: var(--kante);
+  text-decoration: none;
+  display: inline-block;
+}
+
+.neben:hover {
+  border-color: var(--staubblau-blass);
+  color: var(--papier);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.knopfreihe {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------ Meldungen */
+
+.meldung {
+  border-left: 3px solid var(--kante);
+  background: var(--grund-hoch);
+  padding: 0.85rem 1.1rem;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  margin-bottom: 1.6rem;
+  font-size: 0.9rem;
+}
+
+.meldung.fehler {
+  border-left-color: var(--brick);
+  color: #e8bcb1;
+}
+
+.meldung.gut {
+  border-left-color: var(--salbei);
+}
+
+.meldung p {
+  margin: 0;
+}
+
+.meldung .hinweis {
+  color: var(--staubblau-blass);
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+/* ------------------------------------------------------------- Projekte */
+
+.projektliste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--kante);
+}
+
+.projektliste li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--kante);
+}
+
+.projektliste li > a {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Zurueckhaltend, bis man hinzeigt: Loeschen ist nichts, was man aus
+   Versehen anvisiert. */
+.wegraeumen {
+  font-family: var(--schrift-ui);
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--staubblau-blass);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+.wegraeumen:hover:not(:disabled),
+.wegraeumen:focus-visible {
+  color: var(--brick);
+  border-color: var(--brick);
+}
+
+.wegraeumen:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.projektliste a {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.9rem 0.2rem;
+  text-decoration: none;
+  color: var(--staubblau);
+}
+
+.projektliste a:hover {
+  color: var(--papier);
+}
+
+.projektliste .titel {
+  font-family: var(--schrift-anzeige);
+  font-size: 1.02rem;
+  color: var(--papier);
+  flex: 1;
+  min-width: 0;
+}
+
+.leer {
+  color: var(--staubblau-blass);
+  font-size: 0.9rem;
+  padding: 1.4rem 0;
+}
+
+/* Startseite "Heute": zuerst, was ein Mensch entscheidet, unten in kleiner
+   Schrift, was von selbst laeuft. */
+.heute-abschnitt {
+  margin-bottom: 2.2rem;
+}
+
+/* Freigeben: unter dem Titel der erste Satz, damit man ahnt, worum es geht,
+   bevor man die Seite oeffnet. */
+.freigabeliste a {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
+.freigabeliste .titel {
+  flex: 1 1 60%;
+}
+
+.freigabeliste .anfang {
+  order: 3;
+  flex: 1 0 100%;
+  font-size: 0.85rem;
+  color: var(--staubblau);
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marken {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.zustand.befund-blocker {
+  color: var(--brick);
+  border-color: color-mix(in srgb, var(--brick) 55%, transparent);
+}
+
+/* Auswaehlen: Videos als Kacheln im Hochformat. Breiter als die Textspalte,
+   damit drei nebeneinander passen. */
+#auswaehlen {
+  max-width: 60rem;
+}
+
+.karten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+}
+
+.karte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.karte-video {
+  aspect-ratio: 9 / 16;
+  background: var(--grund-tief);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.karte-video video,
+.karte-video img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.abspielen {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.abspielen-zeichen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.4rem;
+  color: var(--papier);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+  opacity: 0.85;
+}
+
+.abspielen:hover .abspielen-zeichen,
+.abspielen:focus-visible .abspielen-zeichen {
+  opacity: 1;
+  color: var(--ocker-hell);
+}
+
+.karte-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: baseline;
+}
+
+.karte-titel {
+  flex: 1 0 100%;
+  font-family: var(--schrift-anzeige);
+  color: var(--papier);
+  text-decoration: none;
+  line-height: 1.3;
+}
+
+.karte-titel:hover {
+  color: var(--ocker-hell);
+}
+
+.karte-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.karte-knoepfe form,
+.karte-knoepfe > a {
+  flex: 1 1 6.5rem;
+}
+
+.karte-knoepfe button,
+.karte-knoepfe > a {
+  width: 100%;
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+  text-align: center;
+}
+
+/* Geplant: was als Naechstes online geht. */
+.geplantliste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--kante);
+}
+
+.geplantliste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  padding: 0.7rem 0.2rem;
+  border-bottom: 1px solid var(--kante);
+}
+
+.geplantliste .titel {
+  flex: 1 1 14rem;
+  font-family: var(--schrift-anzeige);
+  color: var(--papier);
+  text-decoration: none;
+}
+
+.geplant-stand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--staubblau);
+}
+
+/* Laeuft von selbst: leise, aber vollstaendig. */
+.von-selbst-liste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--staubblau);
+}
+
+.von-selbst-liste li {
+  padding: 0.35rem 0;
+}
+
+.von-selbst-details summary {
+  cursor: pointer;
+  color: var(--staubblau-blass);
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+}
+
+.eigener-artikel {
+  margin: 0 0 1.4rem;
+  border-top: 1px solid var(--kante);
+  padding-top: 1rem;
+}
+
+.eigener-artikel summary {
+  cursor: pointer;
+  color: var(--staubblau);
+  margin-bottom: 0.6rem;
+}
+
+/* Verbindungen zu YouTube und TikTok auf der Einstellungsseite. */
+.verbindung {
+  border-top: 1px solid var(--kante);
+  padding: 0.9rem 0;
+}
+
+.verbindung-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.verbindung-status {
+  font-size: 0.85rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--kante);
+  color: var(--staubblau);
+}
+
+.verbindung-status.gut { border-color: var(--salbei); color: var(--salbei); }
+.verbindung-status.warn { border-color: var(--ocker); color: var(--ocker-hell); }
+.verbindung-status.schlecht { border-color: var(--brick); color: #e8bcb1; }
+
+.verbindung-daten {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0.6rem 0;
+  font-size: 0.88rem;
+  color: var(--staubblau);
+}
+
+.verbindung-daten dt { color: var(--staubblau-blass); }
+.verbindung-daten dd { margin: 0; }
+
+.verbindung .knopfreihe form { display: inline; }
+
+.einstellungen-links {
+  color: var(--staubblau);
+  line-height: 1.8;
+}
+
+.zutun-zahl {
+  font-family: var(--schrift-daten);
+  font-size: 0.8rem;
+  color: var(--staubblau-blass);
+  margin-left: 0.3rem;
+}
+
+/* ---------------------------------------------------------------- Marke */
+
+.zustand {
+  font-family: var(--schrift-daten);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.5rem;
+  border-radius: 2px;
+  border: 1px solid var(--kante);
+  color: var(--staubblau-blass);
+  white-space: nowrap;
+}
+
+.zustand.fertig {
+  color: var(--salbei);
+  border-color: color-mix(in srgb, var(--salbei) 45%, transparent);
+}
+
+.zustand.laeuft {
+  color: var(--ocker-hell);
+  border-color: color-mix(in srgb, var(--ocker) 55%, transparent);
+}
+
+.zustand.offen {
+  color: var(--staubblau-blass);
+}
+
+/* Veroeffentlicht. Als einzige Marke gefuellt statt nur umrandet: Sie steht
+   in der Liste neben 'Video fertig' und meint etwas anderes -- fertig heisst
+   gebaut, live heisst draussen. */
+.zustand.live {
+  color: var(--papier);
+  border-color: color-mix(in srgb, var(--ocker) 60%, transparent);
+  background: color-mix(in srgb, var(--ocker) 22%, transparent);
+}
+
+/* Zum Hochladen vorgemerkt: noch nicht draussen, aber gewaehlt. Umrandet
+   in der Farbe von 'live', ohne dessen Fuellung. */
+.zustand.vorgemerkt {
+  color: var(--ocker-hell);
+  border-color: color-mix(in srgb, var(--ocker) 60%, transparent);
+}
+
+.vormerkung {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.vormerkung p {
+  flex: 1 1 20rem;
+  margin: 0;
+}
+
+/* ------------------------------------------------------- Projektaufbau */
+
+.aufbau {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 3rem;
+  align-items: start;
+}
+
+@media (max-width: 62rem) {
+  .aufbau {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+/* Aufklappbare Abschnitte der Projektseite. Die h2 bleibt, wie sie ist; der
+   Pfeil davor zeigt, dass sie sich klicken laesst. */
+.abschnitt {
+  border-top: 1px solid var(--kante);
+}
+
+.abschnitt > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.abschnitt > summary::-webkit-details-marker {
+  display: none;
+}
+
+.abschnitt > summary::before {
+  content: "▸";
+  color: var(--staubblau-blass);
+  transition: transform 0.15s;
+}
+
+.abschnitt[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.abschnitt > summary > h2 {
+  margin: 1.1rem 0;
+}
+
+.abschnitt > summary:hover > h2 {
+  color: var(--staubblau);
+}
+
+.abschnitt[open] {
+  padding-bottom: 1.4rem;
+}
+
+.klappleiste {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-bottom: 0.4rem;
+}
+
+/* --------------------------------------------------- Das Manuskript */
+
+.manuskript {
+  background: var(--papier);
+  color: var(--tinte);
+  border-radius: var(--radius);
+  padding: 2rem 2rem 1.6rem;
+  box-shadow: 0 1px 0 var(--papier-tief), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .manuskript {
+    animation: auftauchen 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+}
+
+@keyframes auftauchen {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.segment {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 1.2rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--papier-tief);
+}
+
+.segment:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.rolle {
+  font-family: var(--schrift-ui);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tinte-blass);
+  padding-top: 0.45rem;
+  text-align: right;
+}
+
+/* Faktenpruefung: Befunde unter dem Sprechtext. Ungedeckt in Ziegelrot,
+   zugespitzt in Ocker -- Hinweise, kein Urteil. */
+.fakten-kopf {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: var(--staubblau);
+  margin-bottom: 1rem;
+}
+
+.fakten-kopf p {
+  margin: 0;
+}
+
+.befunde {
+  grid-column: 2;
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.befunde.veraltet {
+  opacity: 0.5;
+}
+
+/* Steht im Manuskript, also auf Papier: Tinte, nicht Staubblau. */
+.befund {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--tinte);
+  border-left: 3px solid var(--ocker);
+  padding: 0.3rem 0 0.3rem 0.7rem;
+}
+
+.befund.blocker {
+  border-left-color: var(--brick);
+}
+
+.befund-art {
+  font-family: var(--schrift-daten);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-right: 0.4rem;
+  color: var(--ocker);
+}
+
+.befund.blocker .befund-art {
+  color: var(--brick);
+}
+
+.befund.geaendert {
+  border-left-color: var(--salbei);
+}
+
+.befund.geaendert .befund-art {
+  color: var(--salbei);
+}
+
+.befund-knopf {
+  font-family: var(--schrift-ui);
+  font-size: 0.78rem;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  color: var(--tinte);
+  background: none;
+  border: 1px solid var(--tinte-blass);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.befund-knopf:hover {
+  border-color: var(--tinte);
+}
+
+.befund-beleg,
+.befund-vorschlag {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--tinte-blass);
+}
+
+.segment.pointe .rolle {
+  color: var(--ocker);
+}
+
+/* Der Sprechtext ist direkt beschreibbar -- er sieht aus wie Text, nicht
+   wie ein Eingabefeld, bis man hineinklickt. */
+.sprechtext {
+  font-family: var(--schrift-anzeige);
+  font-size: 1.16rem;
+  line-height: 1.5;
+  color: var(--tinte);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 0.4rem 0.5rem;
+  margin: -0.4rem -0.5rem;
+  width: calc(100% + 1rem);
+  resize: none;
+  overflow: hidden;
+  display: block;
+}
+
+.sprechtext:hover {
+  border-color: var(--papier-tief);
+}
+
+.sprechtext:focus {
+  outline: none;
+  border-color: var(--ocker);
+  background: #fff;
+}
+
+.segment.pointe .sprechtext {
+  font-size: 1.24rem;
+}
+
+.segment.pointe {
+  border-top: 2px solid var(--tinte);
+}
+
+/* ------------------------------------------------- Das Laengenlineal */
+
+/* Die Signatur der Oberflaeche: waehrend du schreibst, zeigt der Balken die
+   geschaetzte Sprechdauer gegen die Grenze, an der die Pipeline kuerzen
+   wuerde. Gerechnet mit dem Tempo, das 'shorts calibrate' gemessen hat. */
+
+.lineal {
+  margin-top: 1.8rem;
+  padding-top: 1.3rem;
+  border-top: 1px solid var(--papier-tief);
+}
+
+.lineal-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-family: var(--schrift-daten);
+  font-size: 0.8rem;
+  color: var(--tinte-blass);
+  margin-bottom: 0.5rem;
+}
+
+.lineal-wert {
+  font-size: 1.5rem;
+  color: var(--tinte);
+  font-variant-numeric: tabular-nums;
+}
+
+.lineal-wert.drueber {
+  color: var(--brick);
+}
+
+.lineal-bahn {
+  position: relative;
+  height: 8px;
+  background: var(--papier-tief);
+  border-radius: 4px;
+  overflow: visible;
+}
+
+.lineal-fuellung {
+  height: 100%;
+  background: var(--tinte-blass);
+  border-radius: 4px;
+  transition: width 140ms ease, background-color 140ms ease;
+}
+
+.lineal-fuellung.drueber {
+  background: var(--brick);
+}
+
+/* Die 32-Sekunden-Kante, an der Stufe 4 einen Kuerzungsdurchlauf ausloest. */
+.lineal-kante {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--tinte);
+}
+
+.lineal-marken {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--schrift-daten);
+  font-size: 0.68rem;
+  color: var(--tinte-blass);
+  margin-top: 0.45rem;
+}
+
+.lineal-notiz {
+  font-size: 0.8rem;
+  color: var(--tinte-blass);
+  margin-top: 0.6rem;
+}
+
+/* ------------------------------------------------------------ Seitenleiste */
+
+.leiste {
+  position: sticky;
+  top: 1.5rem;
+  font-size: 0.88rem;
+}
+
+.leiste h2:first-child {
+  margin-top: 0;
+}
+
+.stufen {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.stufen li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.36rem 0;
+  color: var(--staubblau-blass);
+}
+
+.stufen li.erledigt {
+  color: var(--staubblau);
+}
+
+.punkt {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--staubblau-blass);
+  flex: none;
+}
+
+.erledigt .punkt {
+  background: var(--salbei);
+  border-color: var(--salbei);
+}
+
+.leiste dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.leiste dt {
+  color: var(--staubblau-blass);
+}
+
+.leiste dd {
+  margin: 0;
+  color: var(--staubblau);
+  font-family: var(--schrift-daten);
+  font-size: 0.82rem;
+}
+
+/* --------------------------------------------------------------- Lauf */
+
+.lauf {
+  background: var(--grund-hoch);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.8rem;
+}
+
+.lauf-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--papier);
+}
+
+.lauf-protokoll {
+  font-family: var(--schrift-daten);
+  font-size: 0.76rem;
+  color: var(--staubblau-blass);
+  margin: 0.7rem 0 0;
+  max-height: 8rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.spinner {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ocker);
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: pulsen 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulsen {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* -------------------------------------------------------------- Ergebnis */
+
+.ergebnis {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+@media (max-width: 52rem) {
+  .ergebnis {
+    grid-template-columns: 1fr;
+  }
+}
+
+video {
+  width: 100%;
+  border-radius: var(--radius);
+  background: #000;
+  display: block;
+}
+
+.dateiliste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.dateiliste li {
+  padding: 0.32rem 0;
+  border-bottom: 1px solid var(--kante);
+}
+
+.dateiliste li:last-child {
+  border-bottom: none;
+}
+
+.kopierfeld {
+  background: var(--grund-tief);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  font-size: 0.86rem;
+  color: var(--staubblau);
+  white-space: pre-wrap;
+  max-height: 16rem;
+  overflow-y: auto;
+  font-family: var(--schrift-daten);
+  line-height: 1.5;
+}
+
+.kopierknopf {
+  margin-top: 0.6rem;
+}
+
+/* ------------------------------------------------- Handbetrieb: JSON herein */
+
+/* Bewusst nicht .sprechtext: das ist fuer das helle Manuskriptpapier gebaut --
+   randlos, ohne Scrollbalken, dunkle Tinte. Hier steht Maschinentext auf dem
+   dunklen Schreibtisch, und er darf lang sein, ohne die Seite zu sprengen. */
+.jsonfeld {
+  font-family: var(--schrift-daten);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--papier);
+  background: var(--grund-tief);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 0.8rem 0.9rem;
+  width: 100%;
+  max-height: 22rem;
+  resize: vertical;
+  overflow: auto;
+  display: block;
+}
+
+.jsonfeld:focus {
+  outline: none;
+  border-color: var(--ocker);
+}
+
+.jsonfeld::placeholder {
+  color: var(--staubblau-blass);
+}
+
+/* Der Datei-Knopf des Browsers traegt nicht ueberall eine Beschriftung -- auf
+   dunklem Grund bleibt dann ein leeres Kaestchen stehen. Deshalb das Feld
+   verstecken und die Beschriftung selbst setzen. Das Label umschliesst das
+   Feld, damit Klick und Tastatur weiter funktionieren. */
+.dateiwahl {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  cursor: pointer;
+}
+
+.dateiwahl input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dateiwahl-knopf {
+  font-family: var(--schrift-ui);
+  font-size: 0.94rem;
+  color: var(--papier);
+  background: var(--grund-hoch);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.9rem;
+  white-space: nowrap;
+}
+
+.dateiwahl:hover .dateiwahl-knopf,
+.dateiwahl input[type="file"]:focus-visible + .dateiwahl-knopf {
+  border-color: var(--ocker);
+}
+
+.dateiwahl-name {
+  color: var(--staubblau-blass);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oder {
+  color: var(--staubblau-blass);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 1.4rem 0 0.7rem;
+}
+
+/* ------------------------------------------- Handbetrieb: eigene Stimme */
+
+/* Je Segment eine Zeile: Rolle, Sprechtext zum Ablesen beim Einsprechen,
+   Dateiwahl. Der Text steht bewusst dabei -- sonst muesste man beim
+   Aufnehmen zwischen zwei Fenstern springen. */
+.aufnahmeliste {
+  margin-top: 1rem;
+}
+
+.aufnahmezeile {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--kante);
+}
+
+.aufnahmezeile .rolle {
+  margin: 0;
+}
+
+.aufnahmetext {
+  color: var(--staubblau);
+  font-family: var(--schrift-anzeige);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 40rem) {
+  .aufnahmezeile {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+}
+
+/* ------------------------------------------------- Stimme umstellen */
+
+.einstellungen {
+  margin-top: 1rem;
+}
+
+.wahl {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--kante);
+  cursor: pointer;
+}
+
+.wahl input[type="radio"] {
+  accent-color: var(--ocker);
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.wahl strong {
+  color: var(--papier);
+  font-weight: 600;
+}
+
+/* Die Begruendung gehoert an die Wahl, nicht in eine Fussnote: wer hier
+   umstellt, entscheidet ueber Lizenz und Aufwand. */
+.wahl-notiz {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--staubblau-blass);
+}
+
+/* ------------------------------------------- Aufnahmen zuschneiden */
+
+/* Je Segment eine Zeile: Nummer, Abspieler, zwei Zahlen, die Rechnung.
+   Der Abspieler steht bewusst daneben -- Sekunden abzuschaetzen, ohne die
+   Aufnahme zu hoeren, ist Raten. */
+.schnittzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--kante);
+}
+
+.schnittzeile .rolle {
+  margin: 0;
+  min-width: 1.5rem;
+}
+
+.anhoeren {
+  height: 32px;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.schnittfeld {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--staubblau-blass);
+}
+
+.schnittfeld input {
+  width: 4.6rem;
+  font-family: var(--schrift-daten);
+  font-size: 0.85rem;
+  color: var(--papier);
+  background: var(--grund-tief);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.4rem;
+}
+
+.schnittfeld input:focus {
+  outline: none;
+  border-color: var(--ocker);
+}
+
+.schnittdauer {
+  font-family: var(--schrift-daten);
+  font-size: 0.82rem;
+  color: var(--staubblau-blass);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.schnittdauer strong {
+  color: var(--papier);
+}
+
+h3 {
+  font-family: var(--schrift-ui);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--staubblau-blass);
+  margin: 1.8rem 0 0.4rem;
+}
+
+/* ------------------------------------------------- Die erzeugten Bilder */
+
+/* Klein und nebeneinander -- genau die Groesse, in der ein Short im Feed
+   erscheint. Wer hier nichts erkennt, erkennt es dort auch nicht. */
+.bilderzeile {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.bildkachel {
+  position: relative;
+  flex: 0 0 auto;
+  width: 96px;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--kante);
+  background: var(--grund-tief);
+  display: block;
+}
+
+.bildkachel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bildkachel:hover {
+  border-color: var(--ocker);
+}
+
+.bildkachel.leer {
+  border-style: dashed;
+}
+
+.bildnummer {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  font-family: var(--schrift-daten);
+  font-size: 0.68rem;
+  line-height: 1;
+  padding: 0.15rem 0.3rem;
+  border-radius: 2px;
+  background: rgba(21, 25, 32, 0.75);
+  color: var(--papier);
+}
+
+/* Von der Bildpruefung beanstandet. */
+.pruefmarke {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 0.2rem 0.3rem;
+  border-radius: 2px;
+  background: var(--brick);
+  color: var(--papier);
+}
+
+.pruefliste ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.pruefliste li {
+  margin: 0.3rem 0;
+}
+
+form.inline {
+  display: inline;
+  margin-left: 0.4rem;
+}
+
+button.klein {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+}
+
+/* ------------------------------------- Einzelne Bilder nachbauen */
+
+/* Zugeklappt, weil die Liste bei sieben Segmenten lang wird und der
+   Regelfall der volle Durchlauf bleibt. */
+.bildbearbeitung {
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 1rem;
+  background: var(--grund-tief);
+}
+
+.bildbearbeitung > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.bildbearbeitung[open] > summary {
+  margin-bottom: 0.6rem;
+}
+
+.bildform {
+  border-top: 1px solid var(--kante);
+  padding-top: 0.7rem;
+  margin-top: 0.7rem;
+}
+
+.bildform > label {
+  display: block;
+  font-size: 0.86rem;
+  margin-bottom: 0.3rem;
+  /* Derselbe Ton wie die uebrige Oberflaeche. var(--tinte-blass) kam auf dem
+     Kastengrund nur auf 2,97:1 -- unter der Schwelle von 4,5:1 fuer
+     Fliesstext. Dieser Ton liegt bei 5,9:1. */
+  color: #8298b0;
+}
+
+.bildform textarea {
+  width: 100%;
+  font-family: var(--schrift-daten);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  background: var(--grund);
+  /* Weiss, nicht var(--tinte). Die ist in diesem dunklen Thema eine
+     *dunkle* Tinte fuer helle Flaechen -- auf dem Feldgrund #1b2029
+     ergab sie 1,10:1 und war damit unlesbar. Weiss ergibt 16,3:1. */
+  color: #ffffff;
+  resize: vertical;
+}
+
+.bildform textarea:focus {
+  outline: none;
+  border-color: var(--ocker);
+}
+
+.bildform .knopfreihe {
+  margin-top: 0.45rem;
+}
+
+/* Der Satz auf dem Vorschaubild -- einzeilig, deshalb input statt textarea. */
+.bildform input[type="text"] {
+  width: 100%;
+  font-family: var(--schrift-ui);
+  font-size: 0.9rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  background: var(--grund);
+  /* Weiss, nicht var(--tinte). Die ist in diesem dunklen Thema eine
+     *dunkle* Tinte fuer helle Flaechen -- auf dem Feldgrund #1b2029
+     ergab sie 1,10:1 und war damit unlesbar. Weiss ergibt 16,3:1. */
+  color: #ffffff;
+}
+
+.bildform input[type="text"]:focus {
+  outline: none;
+  border-color: var(--ocker);
+}
+
+/* Der Platzhalter darf nicht wie echte Eingabe aussehen -- aber lesbar
+   bleiben. Der Grundton der Oberflaeche kommt auf 5,5:1 gegen den Feldgrund. */
+.bildform textarea::placeholder,
+.bildform input[type="text"]::placeholder {
+  color: #8298b0;
+  opacity: 1;
+}
+
+/* Die Mehrfachauswahl steht ueber den Einzelformularen und ist der Regelfall,
+   wenn einem mehrere Bilder nicht gefallen. */
+.bildform.sammel {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.auswahlzeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.auswahl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  background: var(--grund);
+  color: #ffffff;
+  font-family: var(--schrift-daten);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.auswahl:hover {
+  border-color: var(--ocker);
+}
+
+.auswahl:has(input:checked) {
+  border-color: var(--ocker);
+  background: var(--grund-hoch);
+}
+
+/* ------------------------------------------------- Veroeffentlichung */
+
+.veroeffentlichung {
+  margin-top: 1rem;
+}
+
+.livezeile {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--kante);
+}
+
+.livezeile:last-of-type {
+  border-bottom: none;
+}
+
+.livezeile .auswahl {
+  min-width: 8rem;
+}
+
+.livezeile input[type="url"] {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.88rem;
+}
+
+.livestand {
+  font-family: var(--schrift-daten);
+  font-size: 0.75rem;
+  color: var(--staubblau-blass);
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .livezeile {
+    flex-wrap: wrap;
+  }
+}
+
+/* ------------------------------------------------- Lichtkasten */
+
+/* Bilder gross ansehen und durchblaettern, ohne die Seite zu verlassen.
+   Das Bild nimmt die Hoehe des Fensters; Text und Prompt stehen daneben,
+   damit man Motiv und Beschreibung gegeneinander halten kann. */
+.lichtkasten {
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: 96vw;
+  max-height: 96vh;
+  overflow: visible;
+}
+
+.lichtkasten::backdrop {
+  background: rgba(10, 12, 16, 0.88);
+}
+
+.lichtkasten[open] {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lichtkasten figure {
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.2rem;
+}
+
+.lichtkasten img {
+  display: block;
+  max-height: 92vh;
+  max-width: 60vw;
+  width: auto;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--kante);
+  background: var(--grund-tief);
+}
+
+.lichtkasten figcaption {
+  width: 17rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  color: var(--staubblau);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.lichtkasten figcaption strong {
+  font-family: var(--schrift-daten);
+  font-size: 0.78rem;
+  color: var(--ocker);
+  font-weight: 400;
+}
+
+.lichtkasten figcaption span {
+  color: var(--papier);
+}
+
+.lichtkasten figcaption code {
+  font-size: 0.76rem;
+  color: var(--staubblau-blass);
+  white-space: normal;
+}
+
+.lk-pfeil,
+.lk-zu {
+  flex: none;
+  background: var(--grund-hoch);
+  color: var(--papier);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 1.8rem;
+  line-height: 1;
+  width: 3rem;
+  height: 4.5rem;
+}
+
+.lk-pfeil:hover,
+.lk-zu:hover {
+  border-color: var(--ocker);
+}
+
+.lk-zu {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.5rem;
+}
+
+@media (max-width: 52rem) {
+  .lichtkasten figure {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lichtkasten img {
+    max-width: 78vw;
+    max-height: 70vh;
+  }
+  .lichtkasten figcaption {
+    width: auto;
+    max-width: 78vw;
+  }
+}
+
+/* ------------------------------------------------------------ Nachtlauf */
+
+.nachtliste {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.8rem;
+}
+
+.nachtliste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--kante);
+}
+
+.nachtliste label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 18rem;
+}
+
+.nachtzahlen {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+/* ----------------------------------------------------------------- WLAN */
+
+.wlan-links {
+  padding-left: 1.1rem;
+  margin: 0 0 1rem;
+}
+
+.wlan-schluessel {
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+}
+
+.wlan-schritte li {
+  margin-bottom: 0.6rem;
+}
+
+/* ------------------------------------------------------------ Einsprechen */
+
+.satz {
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem 1rem;
+  margin-bottom: 0.9rem;
+  background: var(--grund-hoch);
+}
+
+.satz.fertig {
+  border-color: color-mix(in srgb, var(--salbei) 45%, transparent);
+}
+
+.satz.nimmt-auf {
+  border-color: var(--brick);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brick) 40%, transparent);
+}
+
+.satz-kopf {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--schrift-daten);
+  font-size: 0.75rem;
+  color: var(--staubblau-blass);
+}
+
+.satz.fertig .satz-stand {
+  color: var(--salbei);
+}
+
+/* Gross genug, um ihn aus Armlaenge abzulesen, waehrend man spricht. */
+.satz-text {
+  font-size: 1.35rem;
+  line-height: 1.4;
+  margin: 0.5rem 0 0.8rem;
+}
+
+.satz-ton {
+  width: 100%;
+  margin-bottom: 0.6rem;
+}
+
+.satz-knoepfe {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.satz-knoepfe button {
+  flex: 1;
+  min-height: 3rem;
+  font-size: 1rem;
+}
+
+.satz-hinweis {
+  margin: 0.6rem 0 0;
+}
+
+/* Ein Link, der aussieht wie der Hauptknopf. */
+a.knopf-link {
+  display: inline-block;
+  text-decoration: none;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius);
+}
+
+/* Knopfstile setzen display und schlagen damit das hidden-Attribut. */
+.satz [hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------- Handy (13 mini) */
+
+/* Gestaltet und geprueft an 375 x 812 -- iPhone 13 mini, die schmalste
+   aktuelle iPhone-Breite. Was hier passt, passt auf jedem iPhone. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (max-width: 62rem) {
+  /* Ohne minmax(0, ...) waechst die eine Spalte mit dem breitesten Inhalt
+     mit -- eine lange Adresse in der Seitenleiste machte die ganze Seite
+     456 statt 375 px breit, das Skript lief rechts aus dem Bild. */
+  .aufbau {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .leiste {
+    position: static;
+  }
+}
+
+@media (max-width: 40rem) {
+  main {
+    padding: 1.4rem 1rem 4rem;
+  }
+
+  .kopf-inhalt {
+    padding: 0.7rem 1rem;
+  }
+  .marke {
+    font-size: 1.05rem;
+  }
+  /* Vier Menuepunkte passen am mini nicht neben die Marke: zwei Reihen,
+     Marke oben, Menue darunter -- statt eines umbrechenden Menues. */
+  .kopf-inhalt {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+  }
+  .kopf nav {
+    font-size: 0.85rem;
+    margin-left: 0;
+    flex: 1 0 100%;
+  }
+  .kopf nav a + a {
+    margin-left: 1rem;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  /* Lange Woerter (Adressen, Dateinamen, Prompts) brechen, statt die Seite
+     breiter zu machen. */
+  main code,
+  .leiste dd,
+  .prompt,
+  .lineal-notiz {
+    overflow-wrap: anywhere;
+  }
+
+  /* Safari zoomt in jedes Feld unter 16 px hinein. */
+  input[type="url"],
+  input[type="text"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Daumengross. */
+  button,
+  .knopf,
+  a.knopf-link {
+    min-height: 44px;
+  }
+
+  .eingabe-zeile {
+    flex-direction: column;
+  }
+
+  /* Projektliste: Titel ueber die volle Breite, Marken darunter. */
+  .projektliste a {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.4rem;
+    align-items: center;
+  }
+  .projektliste .titel {
+    flex: 1 0 100%;
+  }
+
+  /* Skript: Rolle ueber dem Satz statt daneben -- das bringt dem Text
+     rund 120 px Breite. */
+  .segment {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+  .segment .rolle {
+    text-align: left;
+  }
+  .befunde {
+    grid-column: 1;
+  }
+
+  .knopfreihe {
+    flex-wrap: wrap;
+  }
+
+  /* Drei Bilder je Reihe ueber die volle Breite -- groesser und leichter zu
+     treffen als die festen 96 px. */
+  .bilderzeile .bildkachel {
+    width: calc((100% - 1rem) / 3);
+  }
+}
+
+@media (max-width: 52rem) {
+  /* Dasselbe wie bei .aufbau: Ohne minmax(0, ...) nimmt die Spalte die
+     Eigenbreite des Videos an (1080 px), und die Seite laeuft ueber. */
+  .ergebnis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Hochkant in voller Breite waere am mini hoeher als der Bildschirm. */
+  .ergebnis video {
+    max-height: 70vh;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+}
+
+/* --------------------------------------------------------------- Prompt */
+
+.prompt-knoepfe {
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.prompt-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--schrift-daten);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--staubblau);
+  background: var(--grund-hoch);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin: 0 0 1rem;
+}
+
+/* Wochenrueckblick */
+#rueckblick .feld {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1.2rem 0 1rem;
+}
+#rueckblick .feld input { width: 100%; }
+
+/* Prompt-Seite: Artikel holen */
+.artikel-holen { display: grid; gap: 0.5rem; margin: 1rem 0; }
+.artikel-holen label { display: grid; gap: 0.35rem; }
+.artikel-holen input { width: 100%; }
+.artikel-holen button { justify-self: start; }
+#rueckblick .platzwahl { display: flex; align-items: center; gap: 0.6rem; }
+#rueckblick .platzwahl select { flex: none; width: auto; }
+#rueckblick .kurztext { order: 3; flex: 1 1 100%; margin-top: 0.1rem; font-size: 0.9rem; }
+
+/* Rangliste eines Rueckblicks auf der Projektseite */
+.rangliste-form label { display: flex; align-items: center; gap: 0.6rem; margin: 0.45rem 0; }
+.rangliste-form input { flex: 1; min-width: 0; }
+
+/* Der Kalenderknopf im Datumsfeld ist sonst schwarz auf dunklem Grund. */
+input[type="datetime-local"] {
+  color-scheme: dark;
+  flex: 0 1 auto;
+  padding: 0.45rem 0.7rem;
+}
+
+/* ------------------------------------------------------- Themenvorschlaege */
+
+.themen-kopf {
+  margin-bottom: 1rem;
+}
+
+.themen-kopf form {
+  margin: 0;
+}
+
+.themenliste {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.6rem;
+  border-top: 1px solid var(--kante);
+}
+
+.themenliste li {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 0.2rem;
+  border-bottom: 1px solid var(--kante);
+}
+
+.themenliste form {
+  margin: 0;
+}
+
+/* Die Punkte als ruhige Zahl, nicht als Ampel: Sie sind ein Vorschlag. */
+.themen-punkte {
+  font-family: var(--schrift-daten);
+  font-size: 1.3rem;
+  color: var(--ocker-hell);
+  min-width: 1.8rem;
+  text-align: right;
+  line-height: 1.3;
+}
+
+.themen-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.themen-titel {
+  font-family: var(--schrift-anzeige);
+  font-size: 1.05rem;
+  color: var(--papier);
+  text-decoration: none;
+}
+
+.themen-titel:hover {
+  text-decoration: underline;
+}
+
+.themen-grund {
+  margin: 0.3rem 0 0.4rem;
+  font-size: 0.88rem;
+}
+
+.themen-quelle {
+  margin: 0;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.themen-verworfen {
+  margin: 0.4rem 0 1.2rem;
+  font-size: 0.88rem;
+}
+
+.themen-verworfen summary {
+  cursor: pointer;
+  color: var(--staubblau-blass);
+}
+
+.themen-verworfen ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+.themen-verworfen li {
+  margin: 0.5rem 0;
+}
+
+@media (max-width: 560px) {
+  .themenliste li {
+    flex-wrap: wrap;
+  }
+  .themen-text {
+    flex-basis: calc(100% - 3rem);
+  }
+  .themenliste li > form,
+  .themenliste li > .knopf {
+    margin-left: 2.8rem;
+  }
+}

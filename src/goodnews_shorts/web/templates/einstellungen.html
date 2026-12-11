@@ -1,0 +1,141 @@
+{% extends "basis.html" %}
+
+{# Was selten umgestellt wird: Verbindungen, Stimme, Handbetrieb, Handy, Nachtlauf. #}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Einstellungen</h1>
+
+  {% if fehler %}
+  <div class="meldung fehler">
+    <p>{{ fehler }}</p>
+    {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
+  </div>
+  {% elif hinweis %}
+  <div class="meldung gut"><p>{{ hinweis }}</p></div>
+  {% endif %}
+
+  {# Der Status kommt aus der Tokendatei und dem Autopiloten. Ob die Plattform
+     den Zugang wirklich noch annimmt, zeigt erst „Prüfen“. #}
+  <h2>Verbindungen</h2>
+  {% if fremde_adresse %}
+  <div class="meldung">
+    <p>Verbinden klappt nur am Mac unter
+      <a href="http://127.0.0.1:8765/einstellungen">http://127.0.0.1:8765</a> —
+      nur diese Adresse ist bei Google und TikTok als Rückweg eingetragen.</p>
+  </div>
+  {% endif %}
+  {% set zustaende = {
+    "ok": ("Verbunden", "gut"),
+    "bald_ab": ("Verbunden — läuft bald ab", "warn"),
+    "gescheitert": ("Verbunden — letzter Upload gescheitert", "schlecht"),
+    "abgelaufen": ("Anmeldung abgelaufen", "schlecht"),
+    "getrennt": ("Nicht verbunden", "aus"),
+    "schluessel_fehlen": ("App-Schlüssel fehlen", "aus"),
+  } %}
+  {% for vb in verbindungen %}
+  {% set text, art = zustaende[vb.zustand] %}
+  <div class="verbindung">
+    <div class="verbindung-kopf">
+      <strong>{{ vb.label }}</strong>
+      <span class="verbindung-status {{ art }}">{{ text }}</span>
+    </div>
+    <dl class="verbindung-daten">
+      {% if vb.zustand == "schluessel_fehlen" %}
+      <dt>Fehlt</dt><dd><code>{{ vb.variablen }}</code> in <code>.env</code> — Einrichtung in <code>docs/veroeffentlichen.md</code></dd>
+      {% endif %}
+      {% if vb.konto %}<dt>Konto</dt><dd>{{ vb.konto }}</dd>{% endif %}
+      {% if vb.verbunden_am %}<dt>Angemeldet</dt><dd>{{ vb.verbunden_am }}</dd>{% endif %}
+      {% if vb.erneuerung_bis %}<dt>Gilt bis</dt><dd>{{ vb.erneuerung_bis }}
+        {%- if vb.schluessel == "youtube" %} <span class="wahl-notiz">(Google-App im Testmodus: sieben Tage)</span>{% endif %}</dd>{% endif %}
+      {% if vb.verbunden %}<dt>Geprüft</dt><dd>{{ vb.geprueft_am or "noch nie" }}</dd>{% endif %}
+      {% if vb.rechte %}<dt>Rechte</dt><dd><code>{{ vb.rechte }}</code></dd>{% endif %}
+      {% if vb.fehlende_rechte %}<dt>Es fehlt</dt><dd><code>{{ vb.fehlende_rechte | join(" ") }}</code> — Hochladen geht weiter, für die Kanalzahlen einmal „Neu verbinden“</dd>{% endif %}
+      {% if vb.fehler %}<dt>Autopilot</dt><dd>{{ vb.fehler.anzahl }} Video{{ "s" if vb.fehler.anzahl != 1 }} liegen geblieben: {{ vb.fehler.grund }}</dd>{% endif %}
+    </dl>
+    {% if vb.app_da %}
+    <div class="knopfreihe">
+      <a class="{{ 'knopf neben' if vb.verbunden else 'haupt knopf-link' }}" href="/verbinden/{{ vb.schluessel }}?zurueck=/einstellungen">
+        {{- "Neu verbinden" if vb.verbunden else "Verbinden" -}}
+      </a>
+      {% if vb.verbunden %}
+      <form method="post" action="/verbinden/{{ vb.schluessel }}/pruefen">
+        <input type="hidden" name="zurueck" value="/einstellungen">
+        <button type="submit" class="knopf neben">Prüfen</button>
+      </form>
+      <form method="post" action="/verbinden/{{ vb.schluessel }}/trennen"
+            onsubmit="return confirm('Die gespeicherte Anmeldung bei {{ vb.label }} löschen?')">
+        <input type="hidden" name="zurueck" value="/einstellungen">
+        <button type="submit" class="knopf neben">Trennen</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <p class="lineal-notiz">
+    YouTube lädt über den Knopf auf der Projektseite hoch, TikTok bekommt das
+    Video als Entwurf in den Posteingang. „Prüfen“ erneuert den Zugang bei
+    der Plattform — scheitert das, hilft „Neu verbinden“. Die Anmeldung liegt
+    unter <code>.zugang/</code>, nicht im Git.
+  </p>
+
+  <h2>Die Stimme</h2>
+  <form method="post" action="/einstellungen" class="einstellungen">
+    <label class="wahl">
+      <input type="radio" name="engine" value="aufnahmen"
+             {% if stimme == "aufnahmen" %}checked{% endif %}>
+      <span>
+        <strong>Ich spreche selbst</strong>
+        <span class="wahl-notiz">
+          Aufnahmen je Segment auf der Projektseite ablegen. Keine Lizenzfrage,
+          keine Kosten — und das deutlichste Zeichen, dass hinter dem Kanal ein
+          Mensch steht.
+        </span>
+      </span>
+    </label>
+
+    <label class="wahl">
+      <input type="radio" name="engine" value="klon"
+             {% if stimme == "klon" %}checked{% endif %}>
+      <span>
+        <strong>Meine Stimme, geklont</strong> — Qwen3-TTS, lokal.
+        <span class="wahl-notiz">
+          Läuft ohne Zutun, aus einer Referenzaufnahme von dir. Modell
+          Apache 2.0. Braucht rund 8 GB Speicher — nicht neben einem
+          laufenden Bildlauf. Vor der Freigabe anhören.
+        </span>
+      </span>
+    </label>
+
+    <label class="wahl">
+      <input type="radio" name="engine" value="macos_say"
+             {% if stimme == "macos_say" %}checked{% endif %}>
+      <span>
+        <strong>macOS-Systemstimme</strong>
+        <span class="wahl-notiz">
+          Zum Ausprobieren. <strong>Lizenzlage ungeklärt</strong> — für einen
+          monetarisierten Kanal nicht benutzen.
+        </span>
+      </span>
+    </label>
+
+    <div class="knopfreihe" style="margin-top:1rem">
+      <button type="submit" class="neben">Übernehmen</button>
+    </div>
+    <p class="lineal-notiz">
+      Geschrieben wird nach <code>style.yaml</code> — die bleibt die einzige
+      Wahrheit, das hier ist nur ein Formular davor. Nach einem Stimmenwechsel
+      <code>shorts calibrate</code> laufen lassen und das Wortbudget nachziehen;
+      derzeit {{ budget }} Wörter.
+    </p>
+  </form>
+
+  <h2>Weiteres</h2>
+  <ul class="einstellungen-links">
+    <li><a href="/nachtlauf">Nachtlauf</a> — Bilder prüfen und nachrechnen, Lauf von Hand starten.</li>
+    <li><a href="/wlan">WLAN</a> — die Oberfläche vom Handy aus, Zertifikat einrichten.</li>
+    <li><a href="/prompt">Prompt</a> und <a href="/import">Skript als JSON einlesen</a> — Handbetrieb ohne Sprachmodell.</li>
+  </ul>
+</div>
+{% endblock %}

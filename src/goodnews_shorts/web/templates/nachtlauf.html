@@ -1,0 +1,142 @@
+{% extends "basis.html" %}
+
+{% block titel %}Nachtlauf — {{ kanal }}{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Nachtlauf</h1>
+  <p class="unterzeile">
+    Rechnet fehlende Bilder der offenen, noch nicht veröffentlichten Projekte
+    und sucht in jedem Bild Hände ohne Körper. Beanstandete Bilder rechnet er
+    neu, bis alle passen. Jedes Bild höchstens
+    {{ max_versuche }}-mal je Nacht; abgelehnte Bilder bleiben in
+    <code>.work/bildpruefung/</code> liegen.
+  </p>
+
+  {% if fehler %}
+  <div class="meldung fehler"><p>{{ fehler }}</p>
+    {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}</div>
+  {% elif hinweis %}
+  <div class="meldung"><p>{{ hinweis }}</p></div>
+  {% endif %}
+
+  {% if job %}
+  <div class="lauf" id="lauf">
+    <div class="lauf-kopf">
+      {% if job.status == "laeuft" %}<span class="spinner"></span>{% endif %}
+      <strong id="lauf-schritt">{{ job.schritt or "läuft" }}</strong>
+      <span class="zustand" style="margin-left:auto" id="lauf-dauer">{{ (job.dauer_s // 60) | int }} min</span>
+    </div>
+    {% if job.status == "fehler" %}
+    <div class="meldung fehler" style="margin:0.9rem 0 0">
+      <p>{{ job.meldung }}</p>
+      {% if job.hinweis %}<p class="hinweis">{{ job.hinweis }}</p>{% endif %}
+    </div>
+    {% elif job.status == "fertig" %}
+    <div class="meldung gut" style="margin:0.9rem 0 0"><p>{{ job.ergebnis }}</p></div>
+    {% endif %}
+    <pre class="lauf-protokoll" id="lauf-protokoll">{{ job.zeilen | join("\n") }}</pre>
+    {% if job.status == "laeuft" %}
+    <form method="post" action="/nachtlauf/anhalten" style="margin-top:0.8rem">
+      <button type="submit" class="neben">Nach dem laufenden Bild anhalten</button>
+    </form>
+    {% else %}
+    <form method="post" action="/nachtlauf/verwerfen" style="margin-top:0.8rem">
+      <button type="submit" class="neben">Meldung schließen</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="meldung">
+    {% if nacht.start %}
+    <p><strong>Automatisch jede Nacht um {{ nacht.start }} Uhr</strong>, bis
+      spätestens {{ nacht.bis }} Uhr — solange diese Oberfläche läuft. Er nimmt
+      die Projekte, die hier vorgewählt sind. Läuft ComfyUI dann nicht, startet
+      er es selbst. Von Hand starten geht jederzeit.</p>
+    {% else %}
+    <p>Kein automatischer Start eingestellt — <code>nachtlauf.start</code> in
+      <code>style.yaml</code>.</p>
+    {% endif %}
+  </div>
+
+  {% if not comfy_da %}
+  <div class="meldung fehler">
+    <p>ComfyUI ist nicht erreichbar. Ohne ComfyUI kann der Nachtlauf nur prüfen, nicht nachrechnen.</p>
+  </div>
+  {% endif %}
+
+  {% if not job or job.status != "laeuft" %}
+  <form method="post" action="/nachtlauf">
+    <h2>Welche Projekte?</h2>
+    {% if projekte %}
+    <ul class="nachtliste">
+      {% for p in projekte %}
+      <li>
+        <label>
+          <input type="checkbox" name="projekte" value="{{ p.name }}" {% if p.passt %}checked{% endif %}>
+          <span class="titel">{{ p.titel }}</span>
+        </label>
+        <span class="nachtzahlen">
+          {% if p.zaehlung.ok %}<span class="zustand fertig">{{ p.zaehlung.ok }} ok</span>{% endif %}
+          {% if p.zaehlung.abgelehnt %}<span class="zustand laeuft">{{ p.zaehlung.abgelehnt }} abgelehnt</span>{% endif %}
+          {% if p.zaehlung.ungeprueft %}<span class="zustand">{{ p.zaehlung.ungeprueft }} ungeprüft</span>{% endif %}
+          {% if p.zaehlung.fehlt %}<span class="zustand offen">{{ p.zaehlung.fehlt }} fehlen</span>{% endif %}
+          {% if not p.passt %}<span class="zustand offen" title="Nachgerechnete Bilder sähen anders aus als die übrigen">{{ p.modell }}</span>{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="lineal-notiz">
+      Vorgewählt sind Projekte, deren Bilder schon mit {{ bildmodell }}
+      entstanden sind oder noch fehlen. Bei älteren Projekten passte ein neu
+      gerechnetes Bild nicht mehr zu den übrigen.
+    </p>
+
+    <div class="schalter">
+      <label>
+        Spätestens aufhören um
+        <input type="time" name="bis" value="07:00">
+      </label>
+    </div>
+    <button type="submit" class="haupt">Nachtlauf starten</button>
+    <p class="lineal-notiz">
+      Verschmolzene Körper, dritte Beine oder ein falscher Gegenstand fallen
+      der Prüfung nicht auf — morgens trotzdem durchsehen.
+      Der Mac bleibt wach, solange der Lauf rechnet — mit aufgeklapptem Deckel.
+    </p>
+    {% else %}
+    <p class="leer">Kein freigegebenes Projekt ohne fertiges Video.</p>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block skript %}
+{% if job and job.status == "laeuft" %}
+<script>
+  const schrittEl = document.getElementById("lauf-schritt");
+  const dauerEl = document.getElementById("lauf-dauer");
+  const protokollEl = document.getElementById("lauf-protokoll");
+
+  async function abfragen() {
+    try {
+      const antwort = await fetch("/nachtlauf/stand");
+      if (!antwort.ok) return;
+      const stand = await antwort.json();
+      if (stand.job) {
+        schrittEl.textContent = stand.job.schritt || "läuft";
+        dauerEl.textContent = Math.floor(stand.job.dauer_s / 60) + " min";
+        protokollEl.textContent = stand.job.zeilen.join("\n");
+        if (stand.job.status !== "laeuft") { location.reload(); return; }
+      }
+      setTimeout(abfragen, 3000);
+    } catch (e) {
+      setTimeout(abfragen, 6000);
+    }
+  }
+  setTimeout(abfragen, 3000);
+</script>
+{% endif %}
+{% endblock %}

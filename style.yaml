@@ -1,0 +1,806 @@
+# Der Kanalcharakter. Kein Stilmerkmal gehoert in den Code.
+# Jede Aenderung hier aendert alle kuenftigen Videos -- und nur diese Datei.
+
+channel:
+  name: "Gute Nachrichten"
+  language: de
+  # Steht unter jeder Beschreibung, nach der Quelle. Leer laesst ihn weg.
+  unterstuetzung: "Wenn ihr dieses Projekt unterstützen wollt, dann schaut mal auf die Seite https://smilescroll.de"
+  # Stehen unter jedem Video, vor den Hashtags des Skripts. Seit 01.10.2026.
+  hashtags: [goodnews, gutenachrichten]
+
+voice:
+  # Die Weiche zwischen synthetischer und eigener Stimme.
+  #
+  #   aufnahmen  du sprichst selbst. Erwartet werden Dateien je Segment in
+  #              output/<projekt>/aufnahmen/ (segment_01.wav, .m4a, ...).
+  #              Keine Lizenzfrage, keine Kosten.
+  #   klon       deine Stimme, geklont: Qwen3-TTS (Apache 2.0) ueber mlx-audio,
+  #              lokal, in eigenem Python. Gemessen am 16.11.2026: 4 bis 10 s
+  #              je Satz, 8,5 GB Speicherspitze. Einrichten: docs/stimmklon.md.
+  #   macos_say  Systemstimmen. Klanglich brauchbar, aber die Lizenzlage ist
+  #              ungeklaert -- fuer einen monetarisierten Kanal nicht benutzen.
+  #
+  # Piper ist am 23.11.2026 entfernt worden: piper-tts steht seit 1.3 unter
+  # GPL-3.0 und haette die Lizenz des ganzen Projekts festgelegt.
+  #
+  # Umschalten aendert nichts an den Timecodes: die entstehen so oder so aus
+  # per ffprobe gemessenen Audiolaengen.
+  # Seit 17.11.2026 klon: Freigeben genuegt, Stimme und Video entstehen im
+  # Nachtlauf nach den Bildern.
+  engine: klon
+  # Nur fuer macos_say: der Name der Systemstimme. Leer: Anna.
+  model: ""
+  speed: 1.0
+  pause_between_segments_ms: 250
+  # Seit 25.11.2026 1000 statt 700 (Hoervergleich Blauwal, Variante D).
+  pause_before_punchline_ms: 1000
+  # Die Pointe gedehnt sprechen: 0.9 heisst 10 % langsamer, bei gleicher
+  # Tonhoehe (ffmpeg atempo auf die fertige Aufnahme). 1.0 laesst sie, wie sie
+  # ist. Am 25.11.2026 kurz 0.8 (Variante D, docs/projektstand.md, Abschnitt
+  # 50) -- klang Christian zu kuenstlich, zurueck auf 1.0.
+  pointe_tempo: 1.0
+  # Nur bei eigenen Aufnahmen: Stille vorn und hinten wird beim Speichern
+  # jeder Aufnahme gemessen und abgeschnitten (die Datei bleibt, geschnitten
+  # wird beim Bauen). Gemessen am E-Auto-Projekt: 7,7 s Stille auf 32,8 s
+  # Aufnahme. Ein Rest von 0,15 s bleibt vor und nach der Stimme stehen.
+  stille_automatisch: true
+
+  # Nur fuer engine 'klon'. Die Referenz ist eine eigene Aufnahme von 10 bis
+  # 20 s (nicht im Git), der Text ihr Wortlaut -- Wort fuer Wort, mit echten
+  # Umlauten. Seit 23.11.2026 die "lebhafte": die fuenf bewegtesten
+  # Einzelaufnahmen aus 67 Projekten, hinten NICHT beschnitten -- sonst ahmt
+  # der Klon das harte Ende nach und schneidet Woerter ab (Abschnitt 45 in
+  # docs/projektstand.md). Davor referenz.wav aus den Elch-Aufnahmen vom
+  # 20.10. mit dem Text "Wanderer melden Sichtungen ...". Gleicher Seed
+  # heisst: gleicher Text klingt beim Neubau gleich. Nach jedem Wechsel von
+  # Modell oder Referenz: shorts calibrate.
+  klon_python: ~/stimmklon/.venv/bin/python
+  klon_modell: mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit
+  klon_referenz: assets/stimme/referenz_lebhaft.wav
+  klon_referenz_text: >-
+    Fußball spielen und dabei massiv Gewicht verlieren. Schulen verbieten ab
+    sofort jegliches frittierte Essen. Der Tierschutz steht nun an erster
+    Stelle. Ein Londoner Bezirk will sein Bauland verschenken. Doch die
+    Produktionskosten für Akkus fallen drastisch.
+  klon_sprache: german
+  klon_seed: 0
+  # Streuung beim Sprechen; leer = Modellwert 0,9. Hoeher: mehr Bewegung in
+  # der Betonung, aber mehr Versprecher. Hoervergleich seit 23.11.2026,
+  # Abschnitt 45 in docs/projektstand.md.
+  klon_temperatur:
+  # Der Pointen-Stil: eine eigene Referenz nur fuer den Schlusssatz, aus fuenf
+  # selbst gesprochenen Pointen mit dem meisten Gewicht (langsam, fallende
+  # Stimme am Satzende; ausgewaehlt aus 66, docs/projektstand.md Abschnitt
+  # 50). 17,7 s, nicht im Git. Leer: dieselbe Referenz wie alle Segmente.
+  klon_pointe_referenz: assets/stimme/referenz_pointe.wav
+  klon_pointe_referenz_text: >-
+    Der Park sichert die Zukunft der Koalas. Der Verbrennungsmotor verliert
+    seine alte Mehrheit endgültig. Hybrid-Flugzeuge bringen der Branche neuen
+    Auftrieb. Auf Augenhöhe verändert Technik das ganze Leben. Gemeinsam kicken
+    besiegt das schwere Übergewicht.
+
+visual:
+  # Z-Image Turbo (Tongyi-MAI, 6B, Apache 2.0) als GGUF Q4. Seit 07.10.2026
+  # das Bildmodell; davor FLUX.2 Klein 4B (30.09. bis 06.10.), davor SDXL 1.0
+  # mit Cel-Shading-LoRA (Einstellungen im Git: Commits 5e275fd und fbd1678).
+  #
+  # Warum: Im Vergleich an den zehn Chemnitz-Prompts, je drei Seeds
+  # (output/2026-10-04-chemnitz-wrestling-konflikte/.work/vergleich_zimage/),
+  # verzeichnete sich Z-Image in 0 von 30 Bildern, FLUX in 2 von 30. Z-Image
+  # setzt auch die Bildaufteilung (Kopf unter die Mitte) zuverlaessiger um.
+  #
+  # Was es kostet: 713 statt 190 s je Bild -- deshalb rechnen die Bilder
+  # nachts (Abschnitt nachtlauf unten). Und es zeichnet weicher, eher Anime:
+  # kaum schwarze Konturen, leichte Verlaeufe. Den Ligne-claire-Stilzusatz
+  # setzt es nur teilweise um; aeltere Videos sehen deshalb anders aus.
+  #
+  # Wie bei FLUX: Der Stil kommt nur aus dem Text, kein LoRA, kein negativer
+  # Prompt (CFG 1). Ungewohnte Gegenstaende umschreiben statt nur benennen.
+  model: z-image-turbo-q4
+  # Bildquelle (seit 10.11.2026 vom Nutzer so gewollt): server = FLUX 3 Klein
+  # auf dem eigenen Modellserver, rund 8 s je Bild. Antwortet der nicht,
+  # rechnet ComfyUI auf dem Mac mit 'model'/'workflow' oben (rund 12 min je
+  # Bild). comfyui hier schaltet den Server ganz ab.
+  # Offen: Lizenz von FLUX 3 Klein (FLUX Kommunity License) fuer den
+  # monetarisierten Kanal nicht geprueft.
+  # Seit 13.11.2026 wieder comfyui (Wunsch von Christian): Bilder lokal mit
+  # Z-Image, nachts. Serverbilder in vorhandenen Projekten bleiben liegen.
+  quelle: comfyui
+  server_modell: openai/sw-flux3-klein
+  server_groesse: 1024x1792
+  comfy_url: http://127.0.0.1:8188
+  # 9 Schritte, CFG 1, Shift 3 -- die Werte aus dem Beispiel des Herstellers.
+  workflow: workflows/z_image_turbo_gguf.json
+  base_seed: 20260729
+  retries: 3
+  # Lieber lange warten als Rechenzeit wegwerfen: Gibt der Client auf,
+  # rechnet ComfyUI verwaist weiter, und niemand holt das Ergebnis ab.
+  timeout_s: 3600
+
+  # Ausgabeformat des Videos.
+  resolution: [1080, 1920]
+  # Z-Image rechnet in Vielfachen von 16; 1080 ist keins. Gerechnet wird in
+  # 1088x1920, der Workflow schneidet danach mittig auf 1080 zu.
+  generate_resolution: [1088, 1920]
+
+  # Kein LoRA.
+  lora: ""
+
+  # 0 laesst die 9 Schritte aus der Workflow-Datei stehen.
+  steps: 0
+
+  # Der staerkste Hebel fuer Wiedererkennung. Selten aendern -- danach sehen
+  # aeltere Videos anders aus als neue.
+  #
+  # Als Saetze, nicht als Stichwortliste: FLUX liest Sprache. Der Inhalt ist
+  # der des frueheren SDXL-Stiltexts (Ligne claire, flache Farben, klare
+  # Konturen, Sonne, blauer Himmel), dazu drei Dinge aus dem Vergleich:
+  #
+  # - Bewegung. Ohne Angabe stellte FLUX die Figuren frontal und steif in die
+  #   Bildmitte, fast wie Clipart. Seit 06.10.2026 steht hier nur noch der
+  #   Blickwinkel; die Bewegung der Figuren beschreibt die Bildbeschreibung
+  #   (Skript-Prompt v14). Der fruehere Satz "People are caught
+  #   mid-movement..." hing an jedem Prompt und verlangte Menschen: Ein
+  #   Joystick auf dem Wohnzimmertisch bekam zwei erfundene Leute auf dem Sofa
+  #   dahinter, ohne den Satz bei gleichem Seed keine (Exoskelett Bild 8).
+  # - Kein Rahmen. "comic book" brachte bei einem von neun Bildern einen
+  #   schwarzen Panelrahmen um das ganze Bild -- im Video waere das ein Rand.
+  # - Was SDXL ueber den negativen Prompt bekam (kein Foto, kein 3D, keine
+  #   Schrift), steht hier als Verneinung im Satz. FLUX hat keinen
+  #   negativen Zweig.
+  # Steht VOR jeder Bildbeschreibung. Seit 07.10.2026: Z-Image malte mit dem
+  # Stil nur am Ende ein weisses Auto auf der Kuestenstrasse als Foto. Mit
+  # diesem Satz vorn wurde daraus eine Zeichnung mit schwarzen Konturen; mit
+  # dem ganzen Stilzusatz vorn eine weiche Vektorgrafik (gleicher Seed,
+  # E-Auto-Projekt Bild 1, Bilder unter .work/stilplatz/).
+  style_prefix: >
+    A flat cel-shaded cartoon illustration in the Ligne claire comic style,
+    with clean black ink outlines and flat colors, not a photograph:
+  style_suffix: >
+    Flat cel-shaded comic illustration in the European Ligne claire
+    tradition: clean uniform black ink outlines, flat solid colors with no
+    gradients, no soft shading and no texture. Simple composition with a few
+    large shapes and an uncluttered background. Dynamic composition seen
+    from a three-quarter angle rather than straight-on, with a slightly low or
+    high camera angle and an off-center composition. Bright sunny daylight, clear blue sky, warm
+    cheerful saturated palette, well-kept modern surroundings. Full-bleed
+    image that fills the entire frame, with no border, no panel frame and no
+    margin. Not photographic, not 3D, no text or lettering, no brand logos.
+  # FLUX hat keinen negativen Zweig -- ein Text hier bliebe wirkungslos und
+  # loeste nur eine Warnung aus.
+  negative_prompt: ""
+
+typography:
+  font: assets/fonts/kanal.ttf
+  font_name: Kanal
+  size_px: 64
+  overlay_color: "#F2E8D5"
+  outline_color: "#1A1A1A"
+  box_color: "#000000"
+  box_opacity: 0.45
+  shadow: true
+  max_lines: 2
+  max_chars_per_line: 30
+  position: middle_band
+
+  # Wort-fuer-Wort-Hervorhebung in den eingebrannten Untertiteln: Das gerade
+  # gesprochene Wort steht im Kanalgelb, der Rest im gewohnten Cremeweiss.
+  # Der Blick folgt damit dem aktiven Wort, statt einen Block zu ueberfliegen.
+  #
+  # ACHTUNG, hier wird geschaetzt: Timecodes kommen im Projekt sonst
+  # ausschliesslich aus ffprobe-Messungen -- die messen aber Segmentlaengen,
+  # nicht einzelne Woerter. Innerhalb einer Einblendung wird nach Wortlaenge
+  # aufgeteilt. Bei einer langen Einblendung kann die Hervorhebung deshalb
+  # merklich neben dem gesprochenen Wort liegen.
+  #
+  # SRT und ASS bleiben grob -- 66 Eintraege je Video waeren im Uploadfeld
+  # unsinnig. Nur die eingebrannte Ebene wird fein.
+  wort_hervorhebung: true
+  akzent_color: "#FACB02"
+
+safe_zones: # Anteil der Bildhoehe/-breite, in dem Text liegen darf
+  top: 0.10
+  bottom: 0.75
+  right: 0.82 # TikTok-Buttonleiste
+  left: 0.05
+  debug_overlay: false
+
+render:
+  fps: 30
+  # Ken Burns. 1.08 waren ueber sechs Sekunden kaum zu sehen -- acht Prozent
+  # verteilt auf 180 Bilder. 1.20 ist echte Bewegung und kostet nichts.
+  kenburns_zoom: [1.0, 1.20]
+  # Schnelles Wischen statt Kreuzblende: Das neue Bild schiebt das alte aus
+  # dem Rahmen. Bei der Blende lagen beide Bilder kurz uebereinander -- und
+  # weil jedes Bild von 1.0 auf 1.20 zoomt und das naechste wieder vorn
+  # anfaengt, sah man waehrend der Blende beide Groessen zugleich. Das wirkte
+  # wie ein Ruck zurueck. Beim Wisch liegt nichts uebereinander.
+  #
+  # Gemessen: Der Zoom *innerhalb* eines Bildes ist sauber -- Schrittweite
+  # 0,00153 bis 0,00224 bei einem Soll von 0,00187, gleichauf mit einer exakt
+  # gerechneten Referenz. Das Ruckeln kam also nicht vom Zoom.
+  #
+  # 'blende' holt die Kreuzblende zurueck, 'hart' schneidet ohne Uebergang.
+  uebergang: wisch
+  # Waagerecht, nicht senkrecht: Ein Wisch nach oben sieht der Geste im Feed
+  # zum Verwechseln aehnlich, mit der man das Video wegwischt.
+  wisch_art: slideleft
+  # 180 statt 250 ms. Der Wisch soll schnell sein; als Blende war der Wert
+  # laenger, weil eine Blende Zeit zum Ueberblenden braucht.
+  transition_ms: 180
+
+  # Aus einem Bild zwei Einstellungen schneiden: gleiches Motiv, anderer
+  # Ausschnitt (oben/unten), harter Schnitt dazwischen. Ein Segment steht
+  # gemessen 5,9 bis 6,1 s -- das ist fuer einen Short lang. Zwei
+  # Einstellungen halbieren das, ohne ein zweites Bild zu rechnen: Das kostet
+  # 150 bis 350 s, ein anderer Ausschnitt kostet nichts.
+  #
+  # Wird nicht geteilt, wenn die Teile kuerzer als mindestlaenge_einstellung_s
+  # wuerden -- unter zwei Sekunden erkennt niemand mehr, was zu sehen ist.
+  #
+  # Seit 13.10.2026 wieder 1. Am Schnitt zwischen den Einstellungen sprang
+  # dasselbe Bild von Zoom 1,20 zurueck auf 1,0 und auf einen anderen
+  # Ausschnitt -- das sah wie ein Fehler aus, nicht wie ein Schnitt
+  # (Murmeltier-Video, Bild 1, bei 2,27 s). Mit 1 laeuft jedes Bild in
+  # einer ruhigen Fahrt durch.
+  einstellungen_je_bild: 1
+  mindestlaenge_einstellung_s: 2.0
+
+  # Harter Schnitt im ersten Bild: nach 1,5 s dasselbe Bild als Nahaufnahme.
+  # Auf TikTok hoeren die meisten bei 0:02 auf, und bis dahin stand ein
+  # einziges Bild mit leichtem Zoom -- Prompt v19 bis v21 haben nur am Text
+  # gedreht und daran nichts geaendert (docs/projektstand.md, Abschnitt 42).
+  # Die Nahaufnahme beginnt bei 1,30, ueber dem Ende der Totale (rund 1,08):
+  # Der Schnitt springt nach vorn, nicht zurueck wie 2026-10 bei
+  # einstellungen_je_bild. 0 schaltet ab.
+  # Massstab nach vier bis fuenf Videos: TikTok Oe Wiedergabe (bisher
+  # 3,9 bis 7,7 s) und die Stelle, an der die meisten aufhoeren (bisher 0:02).
+  erster_schnitt_s: 1.5
+  erster_schnitt_zoom: [1.30, 1.45]
+  # Erste Segmente sind gemessen 2,9 bis 4,7 s lang; mit 1,2 s bekommen
+  # alle den Schnitt.
+  erster_schnitt_rest_min_s: 1.2
+
+  # Immer hinein, nie heraus. Wechselnde Richtung war die urspruengliche
+  # Annahme gegen Monotonie -- Herauszoomen wirkt aber wie ein Rueckzug aus
+  # dem Bild. Der harte Schnitt zwischen zwei Einstellungen setzt den Zoom
+  # ohnehin zurueck, die Monotonie entsteht also gar nicht erst.
+  kenburns_wechselt: false
+  punchline_hard_cut: true
+  codec: libx264
+  crf: 20
+  preset: medium
+  # Kein Abspann. Zwei Schritte in zwei Runden: erst fiel das Standbild weg
+  # und der Abspann lief ueber dem letzten Bild weiter, jetzt faellt er ganz.
+  # Gemessen waren es 3,12 s von 33,3 s -- 9,4 Prozent der Laufzeit, und zwar
+  # die, an der weggewischt wird. Das Video endet auf der Pointe.
+  #
+  # Damit entfaellt zwangslaeufig auch der gesprochene Schlusssatz: Er braucht
+  # 2,62 s plus Versatz und ist damit selbst der Abspann. Beides zusammen geht
+  # nicht. Die Aufnahme liegt weiter unter assets/marke/, ein Wert hier und
+  # einer bei branding.endcard_stimme holen sie zurueck.
+  #
+  # Ein Wert > 0 baut den Abspann wieder auf: ueber dem letzten Bild, oder mit
+  # endcard_als_standbild: true als Tafel aus assets/endcard.jpeg.
+  endcard_duration_s: 0
+  endcard_als_standbild: false
+  # Luft nach dem letzten gesprochenen Wort. Nach dem letzten Segment ist die
+  # Pause 0, ohne diesen Wert endete das Video exakt beim letzten Audio-Sample
+  # und der Schlusskonsonant klaenge abgerissen. Keine Standzeit, sondern der
+  # Unterschied zwischen einem Schnitt und einem Abriss.
+  ausklang_s: 0.25
+
+audio:
+  # Ein durchgehendes Kanalthema. Kuerzere Stuecke werden automatisch
+  # wiederholt, laengere nach der Videolaenge abgeschnitten.
+  # 54,6 s Gitarre, 44,1 kHz Stereo -- laenger als jeder Short, es wird
+  # also nie geschleift. Der Vorgaenger bed_01.wav liegt daneben.
+  # Keine Musik im oeffentlichen Repo -- eigenes Stueck eintragen.
+  music_bed: ""
+  # Wie viele dB die Musik unter der Stimme liegt. Der Wert ist kein roher
+  # Gain: Das Stueck wird gemessen und auf target_lufs + music_gain_db
+  # gebracht, damit ein leises und ein lautes Stueck gleich sitzen.
+  music_gain_db: -12
+  ducking: true
+  target_lufs: -14
+  # Musik ueber die gesamte Zeit. Auf true setzen, wenn sie zum Schlusssatz
+  # aussetzen soll -- das betont ihn, unterbricht aber ein Kanalthema.
+  # Seit 25.11.2026 an (Hoervergleich Blauwal, Variante D, Abschnitt 50).
+  music_stops_at_punchline: true
+  # Tiefen aus dem Musikbett schneiden. Das erste Bett trug seine gesamte
+  # Energie unter 300 Hz und lag im Video genauso laut wie die Mitten --
+  # hoerbar als Brummen unter der Stimme. 0 schaltet den Schnitt ab.
+  #
+  # 100 Hz laesst eine Akustikgitarre unversehrt: ihre tiefste Saite liegt
+  # bei 82 Hz, der Koerperklang darueber. Bei 180 Hz waere sie duenn.
+  music_highpass_hz: 100
+  # Namensnennung, z. B. "Titel von Komponist (CC BY 4.0)". Landet in
+  # metadata.yaml mitten in der Beschreibung. Bei CC BY faellt die Lizenz
+  # weg, wenn die Nennung fehlt.
+  #
+  # Bewusst leer: guitar_1.mp3 stammt von Pixabay. Deren Content License
+  # verlangt keine Namensnennung und erlaubt kommerzielle Nutzung. Sie
+  # untersagt allerdings, die Musik unveraendert als eigenes Werk zu
+  # vertreiben -- als Bett unter einem Video ist das kein Thema.
+  music_credit: ""
+  # Das Wischgeraeusch auf jedem Bildwechsel. Erzeugt, nicht eingekauft:
+  # gefiltertes Rauschen mit Frequenzfahrt, 0,22 s. Damit keine Lizenzfrage.
+  # Leer laesst die Schnitte stumm.
+  wisch_sound: assets/wisch.wav
+  # Gemessen an einer Mischung aus Stimme und eingepegelter Musik: Wie stark
+  # hebt der Wischton den Effektivwert im 200-ms-Fenster um den Schnitt an?
+  #
+  #   -20 dB  +0,1 dB   nicht hoerbar
+  #   -16 dB  +0,4 dB
+  #   -12 dB  +0,8 dB
+  #   -14 dB  +0,6 dB   begleitet den Schnitt, ohne sich vorzudraengen
+  #   -10 dB  +1,2 dB
+  #    -8 dB  +1,9 dB   wird selbst zum Ereignis
+  #
+  # Weil es Rauschen ueber das ganze Band ist, faellt es frueher auf als die
+  # Zahlen vermuten lassen -- Stimme und Gitarre besetzen andere Baender.
+  # Die Spitze der Mischung aendert sich nicht, es uebersteuert also nichts.
+  wisch_gain_db: -14
+  intro_sting_gain_db: -6
+  # Eigene Aufnahmen vor dem Zusammenfuegen einzeln auf diese Lautheit
+  # bringen. Gemessen am Rueckblick KW 44: Die Platz-Ansagen lagen bei rund
+  # -30 LUFS, die uebernommenen Aufnahmen bei -50 bis -54 -- gut 20 dB
+  # Sprung. Innerhalb eines Kurzvideos streuen sie um 3 bis 5 dB.
+  #
+  # Ein fester Faktor je Datei, keine Kompression: Betonung innerhalb einer
+  # Aufnahme bleibt. Die Spitze wird dabei nicht ueber -1 dBFS gehoben. Den
+  # Endpegel setzt danach wie bisher target_lufs. Leer lassen schaltet ab.
+  aufnahmen_lufs: -23
+  # Der gesprochene Satz auf der Endcard. 0 dB heisst: so laut wie
+  # aufgenommen -- die Endmischung normalisiert ohnehin auf target_lufs.
+  endcard_stimme_gain_db: 0
+  # Luft vor und nach dem Satz. Er soll nicht auf dem harten Schnitt liegen,
+  # und die Endcard soll nicht enden, waehrend das letzte Wort verklingt.
+  # Der Wert zaehlt zweimal und bestimmt damit die Endcard-Dauer mit.
+  endcard_stimme_versatz_s: 0.25
+
+structure:
+  # Seit 13.10.2026 die kurze Fassung: rund 20 s, sechs Segmente, 38 bis 44
+  # Woerter. TikTok Studio am 13.10.: jedes Video blieb bei 249 bis 261
+  # Aufrufen, Wiedergabe 4,4 bis 10,0 s von 32, ganz gesehen 2,7 bis 8,6 %.
+  # Die Rechnung unten (2,40 bis 2,49 W/s) gilt weiter: 44 Woerter plus
+  # sechs Pausen ergeben rund 19 s.
+  target_duration_s: 20
+  # Die technische Grenze, nicht das Ziel. Geschrieben wird weiter auf rund
+  # 30 s: Das Wortbudget unten und beide Prompts ('maximal 32 Sekunden')
+  # bleiben, wie sie sind. 40 s gibt Luft fuer Aufnahmen mit eigener Stimme,
+  # die langsamer gesprochen sind als die Rechnung -- Stufe 4 bricht erst
+  # jenseits von 40 s mit 'zu lang' ab, statt schon bei 32.
+  #
+  # Nebenwirkung: 'shorts calibrate' rechnet seine Budgetempfehlung aus diesem
+  # Wert und schlaegt jetzt eine Obergrenze um 90 Woerter vor. Die nicht
+  # uebernehmen -- sie meint 40 s Sprechzeit, gewollt sind rund 30.
+  max_duration_s: 40
+  # Auf 65 bis 80 gesetzt, weil beide Prompt-Vorlagen diesen Wert nennen und
+  # style.yaml sonst gegen sie arbeiten wuerde: Stufe 2 bekommt das Budget von
+  # hier in den Auftrag geschrieben und ueberstimmt damit den Prompttext.
+  #
+  # ACHTUNG, die Obergrenze ist nicht gedeckt. Gemessen ('shorts calibrate')
+  # spricht de_DE-thorsten-high bei Tempo 1.0 rund 2,49 Woerter/Sekunde; ein
+  # echtes Skript kam auf 2,40. Dazu das Pausenbudget von 1,45 s bei fuenf
+  # Segmenten. Daraus folgt fuer die fruehere Grenze von 32 s:
+  #
+  #     70 Woerter -> 29,6 s   (2,49 W/s)   30,6 s  (2,40 W/s)
+  #     72 Woerter -> 30,3 s                31,5 s
+  #     75 Woerter -> 31,6 s                32,7 s  ueber der Grenze
+  #     80 Woerter -> 33,6 s                34,8 s  deutlich darueber
+  #
+  # Ab etwa 72 Woertern wird es also eng, ab 75 reisst es. Was dann passiert,
+  # haengt am Weg: Mit API-Schluessel startet Stufe 4 einen Kuerzungsdurchlauf
+  # und faengt es ab. Im Handbetrieb bricht sie mit 'zu lang' ab, und das
+  # Skript muss von Hand gekuerzt werden.
+  #
+  # Wer das nicht will, setzt die Obergrenze auf 72 und zieht beide Vorlagen
+  # nach. Bei jedem Stimmen- oder Tempowechsel neu messen: shorts calibrate
+  # Runter, nicht rauf: Mehr Segmente heissen mehr Pausen. Bei neun Segmenten
+  # sind es 2,45 s statt 1,45 s, es bleiben 29,55 s zum Sprechen.
+  #
+  #   bei 2,49 W/s (Kalibrierprobe)  -> 74 Woerter
+  #   bei 2,40 W/s (echtes Skript)   -> 71 Woerter
+  #
+  # 70 als Obergrenze laesst eine Sekunde Luft. Das ergibt 7 bis 8 Woerter je
+  # Segment -- kurz genug, dass jedes Bild genau einen Gedanken traegt.
+  # Untergrenze 32 seit 20.10.2026: Bei duennem Artikel sind fuenf Segmente
+  # erlaubt (Prompt v17), die kommen auf rund 35 Woerter.
+  #
+  # Seit 25.11.2026 40 bis 54 (Prompt v23). Die Klonstimme mit der lebhaften
+  # Referenz spricht 2,68 W/s; mit rund 2 s Pausen ergeben 40 Woerter 17 s,
+  # 54 Woerter 22 s. Vorher waren 44 Woerter nur noch rund 18 s.
+  word_budget: [40, 54]
+  # Neun Bilder statt fuenf. Gemessen bleiben damit 3,6 s je Bild statt 6,4 --
+  # Standzeit, die auf Shorts als lang gilt. Acht bis zehn werden angenommen,
+  # neun sind das Ziel; eine starre 9 liesse jeden Beinahe-Treffer scheitern.
+  #
+  # Zwei Nebenwirkungen, beide gewollt:
+  #  - render.einstellungen_je_bild greift nicht mehr. 3,6 s geteilt waeren
+  #    1,8 s je Einstellung und liegen unter mindestlaenge_einstellung_s.
+  #    Die Sicherung schaltet das von selbst ab.
+  #  - Stufe 5 rechnet 9 statt 5 Bilder. Mit Handkorrektur sind das rund
+  #    52 statt 29 Minuten.
+  #
+  # Seit 13.10.2026 sechs (fuenf bis sieben): die kurze Fassung, siehe
+  # target_duration_s. Je Bild weiter rund 3 s; der Nachtlauf rechnet sechs
+  # statt neun Bilder je Projekt.
+  segments: [5, 7]
+
+branding:
+  intro_sting: assets/sting.wav
+  endcard_template: ""  # Kanalgrafik nicht im oeffentlichen Repo
+  # Ein fester Satz, der auf jeder Endcard gesprochen wird. Die Endcard wird
+  # so lang, wie die Aufnahme braucht -- Stufe 4 misst sie per ffprobe und
+  # traegt die Dauer in die Timeline ein. Leer laesst die Endcard stumm.
+  #
+  # Leer, seit der Abspann weg ist (render.endcard_duration_s: 0). Der Satz
+  # war der Abspann; ohne ihn gibt es keinen Ort, an dem er stehen koennte.
+  # Die Aufnahme bleibt liegen: assets/marke/endcard_stimme.m4a -- seit
+  # 24.11.2026 nicht mehr im Git (eigene Stimme, liesse sich klonen).
+  endcard_stimme: ""
+  # Das Kanallogo, am besten als PNG mit Transparenz. Es liegt die ersten
+  # Sekunden ueber dem Bild und steht auf der Endcard.
+  logo: ""  # Kanallogo nicht im oeffentlichen Repo
+  # Bewusst eine Ueberblendung statt einer eigenen Logotafel: Bei einem Short
+  # entscheidet die erste Sekunde, ob jemand bleibt. Drei Sekunden Logo davor
+  # kosten ein Zehntel der Laufzeit, bevor die Nachricht anfaengt.
+  # Die letzte halbe Sekunde blendet aus. 0 laesst das Logo am Anfang weg.
+  #
+  # Seit 13.10.2026 aus: Christian will das Logo nicht mehr im Video.
+  # Seit 10.11.2026 auch nicht mehr auf dem Vorschaubild (thumbnail_logo).
+  logo_intro_s: 0
+  # Nicht mehr ab dem ersten Bild. Gemessen in YouTube Studio (28 Tage bis
+  # 21.09.2026): 74 Prozent wischen weg, wer bleibt, sieht 91 Prozent des
+  # Videos. Die erste Sekunde gehoert deshalb dem Satz, nicht der Marke.
+  # Das Logo erscheint ab 1,0 s und steht bis 4,0 s -- drei Sekunden wie
+  # vorher, nur spaeter.
+  logo_start_s: 1.0
+
+  # Der Satz vom Vorschaubild gross im ersten Bild -- gleiche Schrift, gleicher
+  # Kasten, gleiche Stelle wie auf dem Vorschaubild. Hoechstens bis zum ersten
+  # Bildwechsel. Zweck: Wer im Feed ankommt, liest in der ersten Sekunde, worum
+  # es geht, auch ohne Ton. Vergleichswert zum Pruefen: 26 Prozent 'angesehen
+  # statt weggewischt' ueber die Shorts bis 21.09.2026. 0 schaltet es ab.
+  erstbild_text_s: 4.0
+  # Oben rechts in der Ecke und klein. Das Motiv soll in den ersten drei
+  # Sekunden wirken, nicht das Logo -- mittig lag es genau dort, wo das Auge
+  # zuerst hinsieht.
+  #
+  # logo_rand zaehlt vom *Bildrand*, nicht von der Sicherheitszone. Das ist
+  # bewusst so gewollt: Es soll in der Ecke sitzen. Damit liegt es allerdings
+  # im Bereich, den TikTok rechts mit der Buttonleiste und oben mit seiner
+  # eigenen Leiste ueberlagert -- auf dem Telefon gegenpruefen. Wer es
+  # geschuetzt haben will, nimmt logo_rand: 0.18 (dann endet es bei x=886,
+  # dem rechten Rand der Sicherheitszone).
+  #
+  # 0.26 der Bildbreite ergibt 281x219 px.
+  logo_breite: 0.26
+  logo_ecke: oben_rechts
+  logo_rand: 0.03
+  # Wirkt nur bei logo_ecke: mitte.
+  logo_hoehe: 0.157
+
+  # Seit 10.11.2026 aus: Christian will das Logo auch nicht mehr auf dem
+  # Vorschaubild. Gilt fuer neu gebaute Vorschaubilder; fertige bleiben,
+  # wie sie sind. Die Werte darunter bleiben fuer den Fall, dass es zurueckkommt.
+  thumbnail_logo: false
+
+  # Das Logo auf dem Vorschaubild. Deutlich kleiner als im Video: Das
+  # Vorschaubild wird als Daumennagel gesehen, und dort muss das Motiv
+  # wirken, nicht die Marke.
+  #
+  # Unten links, weil oben der Titel eingeblendet wird und rechts bei TikTok
+  # die Buttonleiste sitzt. Moeglich sind oben_links, oben_rechts,
+  # unten_links, unten_rechts.
+  thumbnail_logo_breite: 0.20
+  # Abstand zur Ecke der *Sicherheitszone*, nicht zum Bildrand. Am Bildrand
+  # ausgerichtet sass das Logo 437 px unter der Zone -- genau dort, wo Titel
+  # und Beschreibung darueberliegen.
+  thumbnail_logo_rand: 0.03
+  thumbnail_logo_ecke: unten_links
+  # Helle Kontur hinter dem Logo, als Anteil der Logobreite.
+  #
+  # Gemessen an einem Regenwaldmotiv: Der dunkelgruene Schriftzug (#0E5B2F)
+  # stand auf Laub (#0F7D41) bei einem Kontrast von 1,58:1 -- derselbe Farbton,
+  # nur dunkler, und damit unlesbar. Noetig sind 3:1. Das Gelb kam auf 3,38:1
+  # und war in Ordnung; das Problem trifft also nur den halben Schriftzug und
+  # faellt bei einem grauen Motiv gar nicht auf. Eine Kontur loest es fuer
+  # jedes Motiv, ohne die Markenfarben anzutasten.
+  #
+  # 0 schaltet sie ab.
+  thumbnail_logo_kontur: 0.025
+  thumbnail_logo_kontur_farbe: "#FFFFFF"
+
+  # Der Satz auf dem Vorschaubild -- die gute Nachricht in einer Zeile.
+  # Schriftgroesse als Anteil der Bildbreite: 0.085 sind bei 1080 px rund
+  # 92 px, deutlich mehr als die 64 px der Untertitel. Das Bild wird als
+  # Daumennagel gelesen, dort zaehlt nur, was gross genug ist.
+  #
+  # Oben, weil das Logo unten links sitzt. Farben und Kontur kommen aus dem
+  # Typografie-Block -- der Satz soll aussehen wie die Untertitel, nur groesser.
+  #
+  # Text *und* Logo richten sich an safe_zones aus, nicht am Bildrand: Das
+  # Vorschaubild wird genauso ueberlagert wie das Video. Der Code klemmt beides
+  # in die Zone, die Werte hier bestimmen nur den Abstand darin.
+  thumbnail_text_groesse: 0.085
+  # Oberkante des Textblocks als Anteil der Bildhoehe.
+  #
+  # 0.06 waren zu hoch: Der Block begann bei 115 px, die Sicherheitszone des
+  # Kanals beginnt aber erst bei 192 px (safe_zones.top: 0.10) -- und der
+  # Kasten ragt mit seiner Polsterung noch darueber hinaus. Auf YouTube wurde
+  # die erste Zeile abgeschnitten.
+  #
+  # 0.13 setzt die Kastenoberkante mit Polsterung unter die Sicherheitszone
+  # statt genau darauf. Wer die Schrift groesser macht, muss hier nichts
+  # nachziehen -- der Block waechst nach unten.
+  thumbnail_text_oben: 0.18
+  thumbnail_text_max_zeichen: 16
+  # 0 nimmt den Kasten weg und laesst nur Schrift mit Kontur stehen.
+  thumbnail_text_box_deckkraft: 0.55
+
+llm:
+  # Eigener Server mit OpenAI-kompatibler Schnittstelle (vLLM). Schluessel in
+  # .env als LLM_API_KEY. Zurueck zur Claude-API: anbieter anthropic,
+  # model claude-opus-5, basis_url leer, ANTHROPIC_API_KEY in .env.
+  anbieter: openai
+  basis_url: https://dein-server.example/v1  # eigener Server, OpenAI-kompatibel
+  # 'uv run shorts llm-test' listet die Namen, die der Server anbietet.
+  # Faktenpruefung und Themensuche. Schnell (rund 10 s je Anfrage).
+  model: sw-gemma
+  max_tokens: 4000
+  # Nur Stufe 2 (Skript schreiben und kuerzen). Leer: wie model.
+  # sw-coder-medium denkt rund 17.000 Tokens, gut 3 Minuten je Skript, und
+  # erzaehlt mit Spannungsbogen statt Faktenliste (23.11.2026, projektstand
+  # Abschnitt 44). sw-coder-xhigh brach bei 32.000 Tokens noch im Denken ab.
+  skript_modell: sw-coder-medium
+  skript_max_tokens: 32000
+  timeout_s: 600
+
+# Direktes Veroeffentlichen aus der Oberflaeche. Zugangsdaten stehen in .env,
+# Einrichtung in docs/veroeffentlichen.md.
+upload:
+  # Welche Plattformen die Oberflaeche anbietet. YouTube ueber den Knopf,
+  # TikTok ueber eine eigene Seite. TikTok erst nach dem Audit der App --
+  # vorher muss das ganze TikTok-Konto privat sein, nicht nur das Video.
+  # Zum Testen in der Sandbox (mit privatem Testkonto) [youtube, tiktok].
+  # Seit 29.09.2026 zum Testen in der Sandbox mit privatem Testkonto. Vor dem
+  # Audit nicht mit dem echten Kanal verbinden -- der ist oeffentlich.
+  plattformen: [youtube, tiktok]
+  # Ohne Audit des Google-Cloud-Projekts landet jeder API-Upload trotzdem
+  # privat -- dann in YouTube Studio von Hand auf oeffentlich stellen.
+  youtube_sichtbarkeit: public
+  youtube_kategorie: "25"
+  # Kommen beim Hochladen hinten an den Titel, nur auf YouTube. Seit 01.11.2026.
+  # Von Hand gesetzt lagen sie im Median bei 352 Aufrufen, ohne bei 48 -- 19
+  # gegen 10 Videos, Hinweis statt Beleg (docs/projektstand.md, Abschnitt 25).
+  youtube_titel_hashtags: [goodnews, gutenachrichten]
+  # Damit ist das Feld "Planen" am Knopf vorbelegt; leer heisst sofort. YouTube
+  # Studio, Zuschauer, 08.10.-04.11.2026: am staerksten 16-21 Uhr an allen
+  # Tagen, am Wochenende schon ab 11 Uhr. 17 Uhr stellt das Video an den Anfang
+  # dieses Fensters. YouTube selbst sagt, der Zeitpunkt wirke nicht auf die
+  # langfristige Leistung.
+  youtube_planen_uhrzeit: "17:00"
+  # Rueckblicke haben einen eigenen Platz je Tag und gehen zusaetzlich zum
+  # Kurzvideo hoch, statt ihm den Tag wegzunehmen (seit 24.11.2026,
+  # Christian: drei Rueckblicke je Woche). 19 Uhr: zwei Stunden nach dem
+  # Kurzvideo, noch im Fenster 16-21 Uhr. Leer: ein gemeinsamer Platz je Tag.
+  youtube_rueckblick_uhrzeit: "19:00"
+  # Hoechstens so viele noch nicht gepostete TikTok-Entwuerfe je 24 Stunden.
+  # TikTok nimmt nicht mehr als fuenf an: Am 18.11.2026 gingen fuenf durch,
+  # der sechste scheiterte mit spam_risk_too_many_pending_share. Wer einen
+  # Entwurf in der App postet und "Auf TikTok gepostet" tippt, macht Platz.
+  tiktok_entwuerfe_je_tag: 5
+  # Der TikTok-Entwurf geht erst am Tag des YouTube-Termins ab dieser Uhrzeit
+  # in den Posteingang -- so wird ein Video am selben Tag auf beiden
+  # Plattformen gepostet, und es liegt nur ein Entwurf je Tag dort. Seit
+  # 18.11.2026 (Christian); vorher ging er gleich nach dem Vormerken los.
+  # Leer: wieder sofort.
+  tiktok_entwurf_uhrzeit: "08:00"
+  selbst_fuer_kinder: false
+  # Setzt das KI-Kennzeichen auf beiden Plattformen. Abgeschaltet am
+  # 24.09.2026. Zur Einordnung: Beide Plattformen verlangen es fuer
+  # realistisch wirkende Inhalte; der Bildstil hier ist erkennbar gezeichnet.
+  # Seit 16.11.2026 wieder an (Christian): Mit dem Autopiloten geht kein
+  # Upload mehr an einem Menschen vorbei. Wirkt auf YouTube
+  # (containsSyntheticMedia). Ein TikTok-Entwurf kann es nicht tragen -- das
+  # Kennzeichen setzt man beim Posten in der App.
+  ki_kennzeichnung: true
+
+# Der Nachtlauf (Oberflaeche -> Nachtlauf, oder 'shorts nachtlauf'): Jedes Bild
+# der offenen, unveroeffentlichten Projekte wird geprueft; beanstandete und
+# fehlende Bilder werden mit neuem Seed nachgerechnet. Seit 06.10.2026.
+# Messwerte in docs/projektstand.md, Abschnitt 12.
+bildpruefung:
+  # So oft wird ein Bild je Nacht hoechstens neu gerechnet. Scheitert ein
+  # Motiv fuenfmal, liegt es meist am Motiv, nicht am Zufall.
+  max_versuche: 5
+
+  # Die Handregel entscheidet: eine Hand, die in keiner erkannten Person
+  # liegt, ist eine Hand ohne Koerper. Zwei YOLO-Modelle, gerechnet mit dem
+  # Python von ComfyUI (werkzeuge/haende.py) -- das Projekt selbst hat kein
+  # torch. Gemessen: fand die losen Haende in Chemnitz Bild 8, kein
+  # Fehlalarm auf 36 guten FLUX-Bildern. Unter 0.55 meldeten zwei
+  # SDXL-Bilder schwache Treffer. Leeres haende_python schaltet sie ab.
+  haende_python: ~/ComfyUI/.venv/bin/python
+  handmodell: ~/ComfyUI/models/ultralytics/bbox/hand_yolov8s.pt
+  personenmodell: ~/ComfyUI/models/ultralytics/bbox/person_yolov8m.pt
+  hand_schwelle: 0.55
+
+# Tagsueber Skripte anlegen, nachts rechnen: Um 'start' beginnt der Nachtlauf
+# von selbst -- mit allen freigegebenen, unveroeffentlichten Projekten ohne
+# fertiges Video, deren Bilder fehlen oder mit dem aktuellen Bildmodell
+# entstanden sind. Nur solange 'shorts web' laeuft. Solange Arbeit fuer die
+# Nacht wartet, haelt die Oberflaeche den Mac wach (Deckel offen lassen).
+# Hinweis auf der Projektseite, wenn das Thema schon dran war (seit
+# 05.11.2026). Anlass: Das zweite Amazonas-Kurzvideo binnen elf Tagen sahen
+# auf YouTube 54 Menschen, das erste 649 -- bei besserem Ansehen
+# (docs/projektstand.md, Abschnitt 26).
+wiederholung:
+  # Wie weit zurueck verglichen wird. 0 schaltet den Hinweis ab.
+  tage: 30
+  # Ab so vielen gemeinsamen Stichwoertern in Titel, Artikeltitel und
+  # Ranglistentitel gilt es als dasselbe Thema.
+  gemeinsame_stichwoerter: 2
+
+# Themensuche ('shorts themen', seit 09.11.2026): Schlagzeilen aus diesen
+# Feeds, das Sprachmodell bewertet sie nach prompts/themen_bewertung.md.
+# Alle Adressen am 09.11.2026 abgerufen und mit Eintraegen gesehen.
+# Squirrel News buendelt rund zehn Meldungen je Ausgabe; 'sammelausgabe'
+# zerlegt sie in Einzelmeldungen mit Link auf die Originalquelle.
+# Nicht dabei: Fix the News (fixthenews.com/feed) -- Wochenbrief, dessen
+# Einzelmeldungen nicht so sauber getrennt sind; Perspective Daily hat
+# keinen Feed.
+themensuche:
+  alter_tage: 4
+  kandidaten: 5
+  # Am 09.11.2026 kamen ohne diese Grenze alle fuenf von Good News Network.
+  je_quelle: 2
+  # Gleich Skripte schreiben; gesperrte Artikel ueberspringen und den
+  # naechsten nehmen. Bilder entstehen erst nach der Freigabe.
+  skripte_schreiben: true
+  max_versuche: 15
+  mindestpunkte: 6
+  stapel: 20
+  max_tokens: 8000
+  feeds:
+    - {name: tagesschau, url: "https://www.tagesschau.de/index~rss2.xml", sprache: de}
+    - {name: tagesschau Wissen, url: "https://www.tagesschau.de/wissen/index~rss2.xml", sprache: de}
+    - {name: ZEIT, url: "https://newsfeed.zeit.de/index", sprache: de}
+    - {name: Spiegel Wissenschaft, url: "https://www.spiegel.de/wissenschaft/index.rss", sprache: de}
+    - {name: Destatis, url: "https://www.destatis.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/Aktuell.xml", sprache: de}
+    - {name: Deutschlandfunk Wissen, url: "https://www.deutschlandfunk.de/wissen-106.xml", sprache: de}
+    - {name: Squirrel News, url: "https://squirrel-news.net/de/feed/", sprache: de, sammelausgabe: true}
+    - {name: Squirrel News EN, url: "https://squirrel-news.net/feed/", sprache: en, sammelausgabe: true}
+    - {name: Positive News, url: "https://www.positive.news/feed/", sprache: en}
+    - {name: Good News Network, url: "https://www.goodnewsnetwork.org/feed/", sprache: en}
+    - {name: Reasons to be Cheerful, url: "https://reasonstobecheerful.world/feed/", sprache: en}
+    - {name: Good Good Good, url: "https://www.goodgoodgood.co/articles/rss.xml", sprache: en}
+    - {name: Our World in Data, url: "https://ourworldindata.org/atom.xml", sprache: en}
+    - {name: ScienceDaily, url: "https://www.sciencedaily.com/rss/top/science.xml", sprache: en}
+
+# Faktenpruefung nach jedem geschriebenen Skript (stages/fakten.py).
+fakten:
+  # Vorschlaege gleich ins Skript einsetzen, vor der Freigabe. Auf der
+  # Projektseite steht unter jedem geaenderten Segment der alte Text, mit
+  # "Zuruecknehmen". Gemessen 13.11.2026 (projektstand.md, 34): korrigiert die
+  # echten Fehler, macht aber Pointen gern flacher und Saetze laenger.
+  vorschlaege_uebernehmen: true
+  # blocker = ungedeckt, warning = zugespitzt. Nur blocker liesse Alzheimer,
+  # Labor-98-Prozent und Krokodile durch -- die kamen als Warnung.
+  schweren: [blocker, warning]
+
+# Was ohne Knopfdruck passiert, solange 'shorts web' laeuft (autopilot.py).
+# Freigeben und Einsprechen bleiben bei Christian -- die Faktenpruefung ist
+# fuer eine automatische Freigabe gemessen untauglich (projektstand.md, 31).
+autopilot:
+  # Themensuche mit Skripten, je Eintrag "Tag HH:MM" (Mo bis So). War der
+  # Mac zu, holt er sie innerhalb eines Tages nach.
+  themensuche: ["So 18:00", "Mi 18:00"]
+  # Nach der Freigabe gleich die Bilder -- nur vom Bildserver, rund eine
+  # Minute je Projekt. Ohne Server bleibt es beim Nachtlauf.
+  bilder_nach_freigabe: true
+  # Fertige Kurzvideos selbst hochladen: YouTube geplant zur Uhrzeit aus
+  # upload.youtube_planen_uhrzeit, hoechstens eins je Tag; TikTok als
+  # Entwurf in den Posteingang (gepostet wird weiter in der App).
+  # Rueckblicke nicht.
+  # Seit 17.11.2026 nur, was Christian vorgemerkt hat (Knopf "Vormerken"
+  # in der Liste "Fertig, noch nicht online" oder auf der Projektseite), in
+  # der Reihenfolge des Vormerkens. Ohne Vormerkung geht nichts hoch.
+  hochladen: true
+  nur_vorgemerkte: true
+  # Nur Projekte ab diesem Tag. Davor liegen alte, teils doppelte Videos,
+  # die nicht von selbst hochgehen sollen.
+  hochladen_ab: 2026-11-09
+  wiederholen_h: 6
+  # Rueckblick dreimal je Woche (seit 24.11.2026, vorher nur So): die besten
+  # Kurzvideos, die in den letzten
+  # rueckblick_tage fertig wurden und in keinem Rueckblick stecken (nach
+  # Punkten der Themensuche), Einstiegssatz aus
+  # rueckblick.einleitung. Ist der schon einmal eingesprochen und liegen die
+  # Platz-Ansagen vor, baut und laedt er sich ohne Zutun. Sonst steht er unter
+  # "Zu tun" und wartet auf die Aufnahme. 10 Uhr, damit er am selben Tag um
+  # upload.youtube_rueckblick_uhrzeit draussen sein kann. Drei Rueckblicke zu
+  # drei Teilen brauchen neun frische Kurzvideos je Woche; fehlen sie, faellt
+  # der Termin aus (mindestens rueckblick.teile[0]).
+  rueckblick: ["Di 10:00", "Do 10:00", "So 10:00"]
+  rueckblick_teile: 3
+  rueckblick_tage: 14
+  # Mitteilung auf dem Mac, wenn ein Upload scheitert oder der Rueckblick
+  # auf eine Aufnahme wartet.
+  mitteilung: true
+
+nachtlauf:
+  start: "23:00"
+  bis: "07:00"
+  # Laeuft ComfyUI um 'start' nicht, wird es hiermit gestartet.
+  comfy_start:
+    - ~/ComfyUI/.venv/bin/python
+    - ~/ComfyUI/main.py
+    - --listen
+    - 127.0.0.1
+    - --port
+    - "8188"
+
+# Wochenrueckblick: zwei bis fuenf fertige Kurzvideos in einem langen
+# (Seit 15.10.2026). Anlass: TikTok bezahlt nur Videos ueber einer Minute.
+# Die Kurzvideos bleiben das Format fuer Reichweite; der Rueckblick nimmt
+# deren Bilder und Aufnahmen und braucht nur einen eingesprochenen
+# Einstiegssatz -- kein neues Bild, keine Rechenzeit in der Nacht.
+rueckblick:
+  # Titel und Satz im ersten Bild. {anzahl} wird ersetzt.
+  titel: "{anzahl} gute Nachrichten der Woche"
+  # Vorschlag fuer den Einstiegssatz -- im Formular aenderbar.
+  einleitung: "{anzahl} Dinge, die diese Woche besser geworden sind."
+  # Countdown (seit 20.10.2026): Platz 3, Platz 2, Platz 1 -- die beste
+  # Nachricht zuletzt. Vor jeder Nachricht ein eigener Satz mit Platzkarte
+  # (ihr erstes Bild, unscharf), darauf diese Tafel. {platz}, {anzahl},
+  # {satz} (der Satz vom Vorschaubild des Kurzvideos).
+  kapitel: "Platz {platz}"
+  # Fuer Rueckblicke von vor dem Countdown.
+  kapitel_alt: "Nr. {nummer}: {satz}"
+  # Hoechstens so lange, sonst bis zum naechsten Bild -- bei der Platzkarte
+  # also die ganze Ansage.
+  kapitel_s: 3.0
+  # Der Satz, der eingesprochen wird. Einmal aufgenommen, wird er gemerkt und
+  # in jeden neuen Rueckblick uebernommen; neu einsprechen ersetzt ihn.
+  platz_text: "Platz {platz}."
+  platz_aufnahmen: assets/rueckblick
+  platz_unschaerfe: 40
+  # "Platz 3" gross auf der Karte: Schrift als Anteil der Bildbreite (der
+  # Satz im ersten Bild hat 0.085), Kasten ab dieser Hoehe. Zwei Woerter
+  # vertragen die doppelte Groesse; 0.36 setzt sie knapp ueber die Mitte.
+  platz_schrift: 0.17
+  platz_hoehe: 0.36
+  # Die Ansage nicht zusaetzlich als Untertitel -- sie steht ja gross da.
+  platz_ohne_untertitel: true
+  # Die Rangliste oben links (seit 26.10.2026), ab der ersten Platz-Ansage
+  # bis zum Ende: noch nicht aufgedeckte Plaetze nur als Ziffer, der
+  # aktuelle in akzent_color. Der Text je Platz ist ein Kurztext aus 3-4
+  # Woertern, im Formular einzutragen.
+  rangliste:
+    an: true
+    # 0.05 schnitt "Taucher bergen Geisternetze" (27 Zeichen) ab; 0.042
+    # fasst die 28 Zeichen, die der Prompt fuer ranking_titel erlaubt.
+    schrift: 0.042
+    # Oberkante als Anteil der Bildhoehe; unter safe_zones.top wird es nie.
+    oben: 0.11
+    zeilenabstand: 1.35
+    box_deckkraft: 0.45
+    # Gold, Silber, Bronze fuer Platz 1 bis 3; danach overlay_color.
+    platz_farben: ["#F5C518", "#C9CED6", "#D08A4E"]
+    kurz_woerter: 4
+  # Das Einstiegsbild: ein Streifen aus dem ersten Bild jedes Kurzvideos.
+  # Wo der Streifen sitzt, 0 oben bis 1 unten. Die Hook-Bilder stellen das
+  # Motiv ins untere Drittel; aus der Mitte geschnitten fehlte es (Test
+  # 15.10.2026: Taucher ohne Kopf, vom Auto nur das Dach).
+  einstieg_fokus: 0.75
+  teile: [2, 5]
+  # Statt structure.max_duration_s (40 s, fuer die Kurzvideos).
+  max_dauer_s: 180
+  # TikTok zahlt erst ueber 60 s. Kuerzer wird gebaut, aber gewarnt --
+  # drei Kurzvideos der kurzen Fassung kommen auf knapp 60 s.
+  mindest_s: 61
+  hashtags: [wochenrueckblick]

@@ -1,0 +1,1163 @@
+{% extends "basis.html" %}
+{% import "bausteine.html" as b %}
+{% block titel %}{{ skript.title if skript else name }}{% endblock %}
+
+{% block inhalt %}
+<h1>{{ skript.title if skript else artikel.title if artikel else name }}</h1>
+<p class="unterzeile">
+  {% if artikel %}
+    <a href="{{ artikel.url }}" target="_blank" rel="noopener">{{ artikel.sitename or artikel.url }}</a>
+    {% if artikel.published %} · {{ artikel.published.strftime("%d.%m.%Y") }}{% endif %}
+    {% if artikel.author %} · {{ artikel.author }}{% endif %}
+  {% endif %}
+  {% if skript and skript.prompt_fassung %} · Prompt v{{ skript.prompt_fassung }}{% endif %}
+</p>
+
+{% if job %}
+<div class="lauf" id="lauf">
+  <div class="lauf-kopf">
+    {% if job.status == "laeuft" %}<span class="spinner"></span>{% endif %}
+    <strong id="lauf-schritt">{{ job.schritt or "läuft" }}</strong>
+    <span class="zustand" style="margin-left:auto" id="lauf-dauer">{{ job.dauer_s }} s</span>
+  </div>
+  {% if job.status == "fehler" %}
+  <div class="meldung fehler" style="margin:0.9rem 0 0">
+    <p>{{ job.meldung }}</p>
+    {% if job.hinweis %}<p class="hinweis">{{ job.hinweis }}</p>{% endif %}
+  </div>
+  <form method="post" action="/projekt/{{ name }}/verwerfen" style="margin-top:0.8rem">
+    <button type="submit" class="neben">Meldung schließen</button>
+  </form>
+  {% else %}
+  <pre class="lauf-protokoll" id="lauf-protokoll">{{ job.zeilen | join("\n") }}</pre>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if fehler %}
+<div class="meldung fehler">
+  <p style="white-space:pre-wrap">{{ fehler }}</p>
+  {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
+</div>
+{% elif hinweis %}
+<div class="meldung">
+  <p>{{ hinweis }}</p>
+</div>
+{% endif %}
+
+{% if ist_rueckblick %}
+<form method="post" action="/projekt/{{ name }}/rangliste" class="meldung rangliste-form">
+  <p><strong>Rangliste.</strong> Der Text je Platz oben im Video — drei, vier Wörter.
+    Speichern baut das Video neu; Ton und Bilder bleiben, das dauert gut zwei Minuten.</p>
+  {% for k in rangliste %}
+  <label>
+    <span class="zustand">Platz {{ k.platz }}</span>
+    <input type="text" name="kurz_{{ k.platz }}" value="{{ k.kurz }}" maxlength="40">
+  </label>
+  {% endfor %}
+  <button type="submit" class="neben" {% if job and job.status == "laeuft" %}disabled{% endif %}>
+    Speichern und Video neu bauen</button>
+</form>
+{% elif zustand.notes.get("handbetrieb") %}
+<div class="meldung">
+  <p>
+    <strong>Handbetrieb.</strong> Dieses Skript kam fertig herein und ist
+    damit schon freigegeben.
+  </p>
+  {% if zustand.notes.get("import_warnungen") %}
+  <ul style="margin:0.6rem 0 0 1.1rem">
+    {% for w in zustand.notes.get("import_warnungen") %}
+    <li>{{ w }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if schon_dran %}
+<div class="meldung">
+  <p>
+    <strong>Das Thema war schon dran.</strong> Wiederholungen kamen auf
+    YouTube zuletzt schlecht an — etwa das zweite Amazonas-Video binnen elf
+    Tagen mit 54 statt 649 Aufrufen. Belegt ist der Zusammenhang nicht.
+  </p>
+  <ul style="margin:0.6rem 0 0 1.1rem">
+    {% for t in schon_dran %}
+    <li>
+      <a href="/projekt/{{ t.name }}">{{ t.titel or t.name }}</a> —
+      {% if t.veroeffentlicht %}veröffentlicht am{% else %}noch nicht veröffentlicht, angelegt am{% endif %}
+      {{ t.datum.strftime("%d.%m.") }}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="aufbau">
+  <div>
+    {# Die Abschnitte werden erst eingesammelt und unten je nach Stand
+       ausgegeben: Ist das Video fertig, steht es oben, und alles zum
+       Korrigieren kommt zugeklappt darunter. #}
+    {% set teil_text %}
+    {% if skript %}
+    {% if not braucht_freigabe and (eigene_stimme or hat_video) %}<h2 data-klappe="{{ 'zu' if hat_video else 'auf' }}">{{ "1. Der Text" if eigene_stimme else "Der Text" }}</h2>{% endif %}
+    {% if fakten %}
+    {% set fb = fakten.bericht %}
+    <div class="fakten-kopf" id="fakten">
+      <p>
+        {% if fb is none %}
+          Noch nicht gegen den Artikel geprüft.
+        {% elif not fakten.aktuell %}
+          Der Text hat sich seit der Prüfung geändert — die Markierungen gelten der alten Fassung.
+        {% elif fb.sichtbar %}
+          <strong>{{ fb.modell }} hat {{ fb.sichtbar | length }} {{ "Stelle" if fb.sichtbar | length == 1 else "Stellen" }} markiert</strong>{% if fb.blocker %}, davon {{ fb.blocker }} als falsch oder ungedeckt{% endif %}.
+          Die Einstufung schwankt von Lauf zu Lauf; lies jede Stelle selbst gegen den Artikel.
+        {% else %}
+          {{ fb.modell }} hat nichts markiert. Das heißt nicht, dass alles stimmt.
+        {% endif %}
+        {% if fakten.geaendert %}
+          <br><strong>{{ fakten.geaendert | length }} {{ "Segment" if fakten.geaendert | length == 1 else "Segmente" }} nach seinen Vorschlägen umgeschrieben</strong> — prüf Satzbau und Pointe, der alte Text steht jeweils darunter.
+        {% endif %}
+        {% if fb and fb.nicht_uebernommen %}
+          <br>Nicht übernommen: {{ fb.nicht_uebernommen | join("; ") }}.
+        {% endif %}
+      </p>
+      <form method="post" action="/projekt/{{ name }}/fakten">
+        <button type="submit" class="neben">{{ "Fakten prüfen" if fb is none else "Erneut prüfen" }}</button>
+      </form>
+    </div>
+    {% endif %}
+    <form method="post" action="/projekt/{{ name }}/freigeben" id="freigabe">
+      <div class="manuskript">
+        {% for seg in skript.segments %}
+        <div class="segment{% if seg.punchline %} pointe{% endif %}">
+          <div class="rolle">{{ "Schluss" if seg.punchline else seg.role.value }}</div>
+          <textarea class="sprechtext" name="segment_{{ seg.index }}" rows="1"
+                    aria-label="Sprechtext Segment {{ seg.index }}">{{ seg.text }}</textarea>
+          {% if fakten and (fakten.je_segment.get(seg.index) or fakten.geaendert.get(seg.index)) %}
+          <ul class="befunde{% if not fakten.aktuell %} veraltet{% endif %}">
+            {% set ae = fakten.geaendert.get(seg.index) %}
+            {% if ae %}
+            {# Die Knoepfe senden ueber formaction an eine eigene Adresse --
+               ein Formular im Formular gibt es in HTML nicht. #}
+            <li class="befund geaendert">
+              <span class="befund-art">geändert</span>
+              {{ ae.grund }}
+              <span class="befund-beleg">Vorher: {{ ae.vorher }}</span>
+              <button type="submit" class="befund-knopf"
+                      formaction="/projekt/{{ name }}/fakten/zuruecknehmen/{{ seg.index }}">Zurücknehmen</button>
+            </li>
+            {% endif %}
+            {% for b in fakten.je_segment.get(seg.index, []) %}
+            <li class="befund {{ b.severity.value }}">
+              <span class="befund-art">{{ "ungedeckt" if b.severity.value == "blocker" else "zugespitzt" }}</span>
+              {% if b.claim != seg.text %}<q>{{ b.claim }}</q>{% endif %}
+              {{ b.reason }}
+              {% if b.source_quote %}<span class="befund-beleg">Im Artikel: „{{ b.source_quote }}“</span>{% endif %}
+              {% if b.suggestion %}<span class="befund-vorschlag">Vorschlag: {{ b.suggestion }}</span>
+                {% if fakten.aktuell and loop.first %}
+                <button type="submit" class="befund-knopf"
+                        formaction="/projekt/{{ name }}/fakten/uebernehmen/{{ seg.index }}">Übernehmen</button>
+                {% endif %}
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {# Signatur: die geschaetzte Sprechdauer waehrend des Schreibens,
+           gerechnet mit dem gemessenen Tempo dieser Stimme. Nicht beim
+           Rueckblick: Er ist absichtlich lang, die Grenze gilt fuer
+           Kurzvideos. #}
+        {% if not ist_rueckblick %}
+        <div class="lineal">
+          <div class="lineal-kopf">
+            <span class="lineal-wert" id="dauer-wert">–</span>
+            <span>Sekunden gesprochen</span>
+            <span style="margin-left:auto" id="wort-zahl"></span>
+          </div>
+          <div class="lineal-bahn">
+            <div class="lineal-fuellung" id="dauer-balken" style="width:0"></div>
+            <div class="lineal-kante" id="dauer-kante"></div>
+          </div>
+          <div class="lineal-marken">
+            <span>0</span>
+            <span>{{ ziel_s | round | int }} s Ziel</span>
+            <span>{{ max_s | round | int }} s Grenze</span>
+          </div>
+          <p class="lineal-notiz" id="dauer-notiz"></p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="knopfreihe" style="margin-top:1.5rem">
+        {% if braucht_freigabe %}
+          {# Der Zwischenstopp der API-Strecke: Ein Mensch liest das vom
+             Sprachmodell geschriebene Skript, bevor daraus ein Video wird. #}
+          {# Bilder, Stimme und Video macht die Nacht. Sofort bauen geht
+             auch, rechnet aber fehlende Bilder lokal -- Minuten je Bild. #}
+          <button type="submit" class="haupt"
+                  {% if job and job.status == "laeuft" %}disabled{% endif %}>
+            Freigeben
+          </button>
+          <button type="submit" name="und_rendern" value="1" class="neben"
+                  {% if job and job.status == "laeuft" %}disabled{% endif %}>
+            Freigeben und Video bauen
+          </button>
+        {% else %}
+          {# Schon freigegeben -- hier geht es nur noch um den Text. #}
+          <button type="submit" class="neben">Text speichern</button>
+        {% endif %}
+      </div>
+      <p class="lineal-notiz">
+        {% if braucht_freigabe %}
+          <strong>Freigeben</strong> heißt: Du hast das Skript gelesen und
+          übernimmst es. Erst danach baut die Pipeline ein Video — das ist der
+          Unterschied zwischen einem generierten und einem verantworteten Short.
+          Bilder, Stimme und Video entstehen dann heute Nacht ab {{ nachtstart }} Uhr.
+        {% else %}
+          Änderungen am Text setzen Ton und Video zurück; die Bilder bleiben.
+        {% endif %}
+      </p>
+    </form>
+    {% elif not job %}
+    <div class="meldung">
+      <p>Das Skript ist noch nicht geschrieben.</p>
+    </div>
+    {% endif %}
+    {% endset %}
+
+
+    {% set teil_bilder %}
+    {% if skript and not braucht_freigabe %}
+    <h2 data-klappe="{{ 'auf' if fehlende_bilder or abgelehnt or not hat_video else 'zu' }}">{{ "2. Die Bilder" if eigene_stimme else "Die Bilder" }}</h2>
+    <div class="meldung">
+      {% if fehlende_bilder %}
+      <p>
+        <strong>{{ skript.segments | length - fehlende_bilder | length }} von
+        {{ skript.segments | length }} Bildern liegen vor.</strong>
+        Es fehlen: Segment {{ fehlende_bilder | join(", ") }}.
+        {% if not hat_bilder %}
+        Ein Lauf ist wohl abgebrochen — was fertig ist, bleibt.
+        {% endif %}
+      </p>
+      {% elif hat_bilder %}
+      <p>
+        {{ skript.segments | length }} Bilder liegen vor. Neu erzeugen lohnt
+        nur, wenn du die Bildbeschreibungen geändert hast — es dauert rund vier
+        bis fünf Minuten je Bild.
+      </p>
+      {% else %}
+      <p>
+        Noch keine Bilder.
+        {% if eigene_stimme %}
+        Starte sie jetzt: Sie brauchen eine Viertelstunde, du brauchst die Zeit
+        ohnehin zum Einsprechen. Beides läuft nebeneinander.
+        {% endif %}
+      </p>
+      {% endif %}
+    </div>
+    {# Die Bilder selbst, klein nebeneinander. Beim Stilfeilen will man sie
+       sehen, ohne den Finder zu oeffnen -- und in dieser Groesse sieht man
+       zugleich, ob sie als Daumennagel im Feed lesbar sind. #}
+    {% if vorhandene_bilder or thumbnail %}
+    <div class="bilderzeile">
+      {% if thumbnail %}
+      <a href="/projekt/{{ name }}/datei/thumbnail.png?v={{ thumbnail }}"
+         class="bildkachel" data-lichtkasten
+         data-titel="Vorschaubild"
+         data-text="{{ skript.thumbnail_text or skript.title }}"
+         data-prompt="{{ skript.thumbnail_prompt or '' }}"
+         title="{{ skript.thumbnail_prompt or 'Vorschaubild' }}">
+        <img src="/projekt/{{ name }}/datei/thumbnail.png?v={{ thumbnail }}"
+             alt="Vorschaubild" loading="lazy">
+        <span class="bildnummer">Vorschau</span>
+        {% if pruefung.get(0, {}).get("stand") == "abgelehnt" %}<span class="pruefmarke" title="{{ pruefung[0].grund }}">✕</span>{% endif %}
+      </a>
+      {% endif %}
+      {% for seg in skript.segments %}
+      {% if seg.index in vorhandene_bilder %}
+      <a href="/projekt/{{ name }}/bild/{{ seg.index }}?v={{ vorhandene_bilder[seg.index] }}"
+         class="bildkachel" data-lichtkasten
+         data-titel="Bild {{ seg.index }}"
+         data-text="{{ seg.text }}"
+         data-prompt="{{ seg.image_prompt }}"
+         title="{{ seg.image_prompt }}">
+        <img src="/projekt/{{ name }}/bild/{{ seg.index }}?v={{ vorhandene_bilder[seg.index] }}"
+             alt="Bild für Segment {{ seg.index }}" loading="lazy">
+        <span class="bildnummer">{{ seg.index }}</span>
+        {% if pruefung.get(seg.index, {}).get("stand") == "abgelehnt" %}<span class="pruefmarke" title="{{ pruefung[seg.index].grund }}">✕</span>{% endif %}
+      </a>
+      {% else %}
+      <div class="bildkachel leer"><span class="bildnummer">{{ seg.index }}</span></div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {# Was die naechtliche Bildpruefung beanstandet. Das Modell irrt auch --
+       "Passt trotzdem" gibt ein Bild frei, und der Nachtlauf laesst es dann
+       stehen. #}
+    {% set abgelehnt = pruefung | dictsort | selectattr("1.stand", "equalto", "abgelehnt") | list %}
+    {% if abgelehnt %}
+    <div class="meldung pruefliste">
+      <p><strong>Die Bildprüfung beanstandet {{ abgelehnt | length }} Bild{{ "er" if abgelehnt | length > 1 }}.</strong>
+        Der nächste <a href="/nachtlauf">Nachtlauf</a> rechnet {{ "es" if abgelehnt | length == 1 else "sie" }} neu — außer du gibst {{ "es" if abgelehnt | length == 1 else "sie" }} frei.</p>
+      <ul>
+        {% for nummer, b in abgelehnt %}
+        <li>
+          <strong>{{ "Vorschaubild" if nummer == 0 else "Bild " ~ nummer }}:</strong> {{ b.grund }}
+          <form method="post" action="/projekt/{{ name }}/bild/{{ nummer }}/passt" class="inline">
+            <button type="submit" class="neben klein">Passt trotzdem</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <p class="lineal-notiz">
+      Anklicken vergrößert das Bild; mit den Pfeiltasten geht es zum nächsten. Wenn du hier schon nichts erkennst,
+      erkennt es im Feed auch niemand.
+    </p>
+    {% endif %}
+
+    {# Einzelne Bilder nachbauen, statt alle fünf neu zu rechnen: Ein Bild
+       kostet mehrere Minuten, ein voller Durchlauf eine Viertelstunde. #}
+    {% if bildliste %}
+    <details class="bildbearbeitung">
+      <summary>Einzelnes Bild ändern oder löschen</summary>
+      <p class="lineal-notiz">
+        Der Prompt beschreibt nur das Motiv — Stil, Format und der negative
+        Prompt kommen aus <code>style.yaml</code> und werden angehängt.
+        Gelöschte Bilder wandern nach <code>.work/geloescht/</code>, sie sind
+        nicht weg.
+      </p>
+      <p class="lineal-notiz">
+        <strong>Neu bauen</strong> nach einer Promptänderung. Bleibt der Prompt
+        gleich, käme mit demselben Seed byteweise dasselbe Bild heraus —
+        deshalb nimmt die Oberfläche dann von selbst die nächste Variante.
+        <strong>Andere Variante</strong> erzwingt das auch bei geändertem
+        Prompt.
+      </p>
+      {# Mehrere auf einmal. Eigenes Formular, weil die Einzelformulare
+         darunter nicht ineinander verschachtelt werden dürfen. #}
+      <form method="post" action="/projekt/{{ name }}/bilder/varianten" class="bildform sammel">
+        <label>Mehrere Varianten auf einmal</label>
+        <div class="auswahlzeile">
+          {% for eintrag in bildliste %}
+          {% if eintrag.da %}
+          <label class="auswahl">
+            <input type="checkbox" name="auswahl" value="{{ eintrag.nummer }}">
+            {{ "Vorschau" if eintrag.nummer == 0 else eintrag.nummer }}
+          </label>
+          {% endif %}
+          {% endfor %}
+        </div>
+        <p class="lineal-notiz" style="margin:0.3rem 0 0">
+          Jedes ausgewählte Bild bekommt seine eigene nächste Variante — gleicher
+          Prompt, anderer Seed. Sie werden nacheinander gerechnet, rund drei
+          Minuten je Bild.
+        </p>
+        <div class="knopfreihe">
+          <button type="submit" class="neben"
+                  {% if job and job.status == "laeuft" %}disabled{% endif %}>
+            Varianten für Auswahl erzeugen
+          </button>
+        </div>
+      </form>
+
+      {% for eintrag in bildliste %}
+      {# Der Satz auf dem Vorschaubild steht in einem eigenen Formular: Ihn zu
+         ändern kostet keine Rechenzeit, das Motiv wird nur neu beschriftet. #}
+      {% if eintrag.nummer == 0 %}
+      <form method="post" action="/projekt/{{ name }}/bild/0/text" class="bildform">
+        <label for="thumbtext">Satz auf dem Vorschaubild</label>
+        <input type="text" id="thumbtext" name="thumbnail_text" maxlength="60"
+               value="{{ eintrag.text }}"
+               placeholder="{{ eintrag.ersatztext }}">
+        <p class="lineal-notiz" style="margin:0.3rem 0 0">
+          Höchstens 45 Zeichen, umbrochen bei 16 je Zeile. Leer lassen nimmt den
+          Titel — der ist fürs Uploadfeld geschrieben und wird im Bild schnell
+          vierzeilig.
+          {% if not eintrag.motiv_da %}<br><strong>Noch kein Motiv da</strong> —
+          erzeuge das Vorschaubild einmal, dann wirkt der Satz.{% endif %}
+        </p>
+        <div class="knopfreihe">
+          <button type="submit" class="neben" {% if not eintrag.motiv_da %}disabled{% endif %}>
+            Text übernehmen
+          </button>
+        </div>
+      </form>
+      {% endif %}
+      <form method="post" action="/projekt/{{ name }}/bild/{{ eintrag.nummer }}/neu"
+            class="bildform">
+        <label for="prompt{{ eintrag.nummer }}">
+          {{ eintrag.titel }}{% if not eintrag.da %} — fehlt{% endif %}
+        </label>
+        <textarea id="prompt{{ eintrag.nummer }}" name="prompt" rows="2"
+                  placeholder="english motif description with a clear subject">{{ eintrag.prompt }}</textarea>
+        <div class="knopfreihe">
+          <button type="submit" class="neben"
+                  {% if job and job.status == "laeuft" %}disabled{% endif %}>
+            {{ "Neu bauen" if eintrag.da else "Erzeugen" }}
+          </button>
+          {% if eintrag.da %}
+          <button type="submit" class="neben" name="variante" value="weiter"
+                  title="Gleicher Prompt, anderer Seed — sonst käme dasselbe Bild heraus"
+                  {% if job and job.status == "laeuft" %}disabled{% endif %}>
+            Andere Variante
+          </button>
+          {% endif %}
+          {% if eintrag.da %}
+          <button type="submit" class="neben"
+                  formaction="/projekt/{{ name }}/bild/{{ eintrag.nummer }}/loeschen">
+            Löschen
+          </button>
+          {% endif %}
+        </div>
+      </form>
+      {% endfor %}
+    </details>
+    {% endif %}
+
+    <form method="post" action="/projekt/{{ name }}/bilder">
+      <div class="knopfreihe">
+        {% if fehlende_bilder %}
+        <button type="submit" name="nur_fehlende" value="1" class="haupt"
+                {% if job and job.status == "laeuft" %}disabled{% endif %}>
+          Nur die {{ fehlende_bilder | length }} fehlenden erzeugen
+        </button>
+        {% endif %}
+        <button type="submit" class="{{ 'neben' if hat_bilder or fehlende_bilder else 'haupt' }}"
+                {% if job and job.status == "laeuft" %}disabled{% endif %}>
+          {{ "Alle Bilder neu erzeugen" if hat_bilder or fehlende_bilder else "Bilder erzeugen" }}
+        </button>
+        <div class="schalter" style="margin:0">
+          <label>
+            <input type="checkbox" name="platzhalter_bilder" value="1"
+                   {% if not comfy_da %}checked{% endif %}>
+            Platzhalter statt echter Bilder
+          </label>
+        </div>
+      </div>
+      {% if not comfy_da %}
+      <p class="lineal-notiz">
+        ComfyUI ist nicht erreichbar — ohne Platzhalter bricht die Bildstufe ab.
+      </p>
+      {% endif %}
+    </form>
+    {% endif %}
+
+    {% endset %}
+
+    {# Nur beim Einsprechen: der Klon spricht ohne Zutun, ein
+       Abschnitt zum Ablegen von Aufnahmen fuehrte dort nur in die Irre. #}
+    {% set teil_stimme %}
+    {% if skript and eigene_stimme %}
+    <h2 data-klappe="{{ 'zu' if hat_video else 'auf' }}">3. Die Stimme</h2>
+    <div class="meldung">
+      {% if eigene_stimme %}
+      <p>
+        Eingestellt ist <strong>deine eigene Stimme</strong>. Sprich jedes
+        Segment einzeln ein und lege die Datei hier ab — Format egal, solange
+        ffmpeg es lesen kann.
+      </p>
+      <p><a href="/projekt/{{ name }}/aufnehmen" class="haupt knopf-link">Direkt einsprechen →</a>
+        <span class="lineal-notiz">— Satz für Satz im Browser, auch am Handy.</span></p>
+      {% else %}
+      <p>
+        Eingestellt ist die synthetische Stimme <strong>{{ stimme }}</strong>.
+        Du kannst trotzdem schon Aufnahmen ablegen; benutzt werden sie erst,
+        wenn <code>voice.engine</code> in <code>style.yaml</code> auf
+        <code>aufnahmen</code> steht.
+      </p>
+      {% endif %}
+      {% if zustand.notes.get("aufnahme_warnungen") %}
+      <ul style="margin:0.6rem 0 0 1.1rem">
+        {% for w in zustand.notes.get("aufnahme_warnungen") %}
+        <li>{{ w }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    <form method="post" action="/projekt/{{ name }}/aufnahmen"
+          enctype="multipart/form-data" class="aufnahmeliste">
+      {% for seg in skript.segments %}
+      <div class="aufnahmezeile">
+        <span class="rolle">{{ "Schluss" if seg.punchline else seg.role.value }}</span>
+        <span class="aufnahmetext">{{ seg.text }}</span>
+        {{ b.dateiwahl("aufnahme_" ~ seg.index, "Aufnahme …",
+                       vorhandene_aufnahmen.get(seg.index, "fehlt"),
+                       akzeptiert="audio/*",
+                       beschriftung="Aufnahme für Segment %s" % seg.index) }}
+      </div>
+      {% endfor %}
+      <div class="knopfreihe" style="margin-top:1rem">
+        <button type="submit" class="neben">Aufnahmen ablegen</button>
+      </div>
+      <p class="lineal-notiz">
+        Ablegen setzt Ton und Video zurück — die Längen ändern sich ja.
+        Die Bilder bleiben.
+      </p>
+    </form>
+
+    {% if aufnahmen %}
+    <h3>Zuschneiden</h3>
+    <p class="lineal-notiz">
+      Wie viele Sekunden vorne und hinten weg sollen. Die Aufnahmen selbst
+      bleiben unverändert — der Schnitt ist eine Angabe und jederzeit
+      zurückzunehmen, indem du wieder 0 einträgst.
+    </p>
+    <form method="post" action="/projekt/{{ name }}/zuschnitt" class="aufnahmeliste">
+      {% for seg in skript.segments %}
+      {% set a = aufnahmen.get(seg.index) %}
+      <div class="schnittzeile">
+        <span class="rolle">{{ seg.index }}</span>
+        {% if a %}
+        <audio controls preload="none" class="anhoeren"
+               src="/projekt/{{ name }}/aufnahme/{{ seg.index }}"></audio>
+        <label class="schnittfeld">
+          vorne
+          <input type="number" name="vorne_{{ seg.index }}" value="{{ a.vorne }}"
+                 min="0" step="0.01" inputmode="decimal"
+                 aria-label="Sekunden vorne abschneiden, Segment {{ seg.index }}">
+        </label>
+        <label class="schnittfeld">
+          hinten
+          <input type="number" name="hinten_{{ seg.index }}" value="{{ a.hinten }}"
+                 min="0" step="0.01" inputmode="decimal"
+                 aria-label="Sekunden hinten abschneiden, Segment {{ seg.index }}">
+        </label>
+        <span class="schnittdauer">
+          {{ "%.2f"|format(a.dauer) }} s
+          {%- if a.vorne or a.hinten %} → <strong>{{ "%.2f"|format(a.rest) }} s</strong>{% endif %}
+        </span>
+        {% else %}
+        <span class="aufnahmetext">keine Aufnahme abgelegt</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <div class="knopfreihe" style="margin-top:1rem">
+        <button type="submit" class="neben">Zuschnitt speichern</button>
+        <button type="submit" name="automatisch" value="1" class="neben">
+          Stille automatisch messen
+        </button>
+      </div>
+      <p class="lineal-notiz">
+        „Automatisch" misst mit ffmpeg, wie viel Stille an den Rändern liegt,
+        und trägt die Werte ein — 0,05 s Luft bleiben stehen, damit es nicht
+        abgehackt klingt. Pausen mitten im Satz bleiben unangetastet.
+        Danach das Video neu bauen.
+      </p>
+    </form>
+    {% endif %}
+    {% endif %}
+    {% endset %}
+
+    {% set teil_bauen %}
+    {% if skript and not braucht_freigabe %}
+    <h2 data-klappe="{{ 'zu' if hat_video else 'auf' }}">{{ "4. Das Video bauen" if eigene_stimme else "Das Video bauen" }}</h2>
+    <div class="meldung">
+      <p>
+        {% if eigene_stimme %}
+        Nimmt die abgelegten Aufnahmen, misst ihre Länge und montiert daraus mit
+        den Bildern das Video. Fehlt eine Aufnahme, sagt die Meldung welche.
+        {% else %}
+        Spricht das Skript mit <strong>{{ stimme }}</strong>, misst die Länge und
+        montiert das Video. Fehlende Bilder werden dabei miterzeugt.
+        {% endif %}
+      </p>
+    </div>
+    <form method="post" action="/projekt/{{ name }}/rendern">
+      <div class="knopfreihe">
+        <button type="submit" class="haupt"
+                {% if job and job.status == "laeuft" %}disabled{% endif %}>
+          {{ "Video neu bauen" if hat_video else "Video bauen" }}
+        </button>
+        {% if not hat_bilder %}
+        <div class="schalter" style="margin:0">
+          <label>
+            <input type="checkbox" name="platzhalter_bilder" value="1"
+                   {% if not comfy_da %}checked{% endif %}>
+            Platzhalter statt echter Bilder
+          </label>
+        </div>
+        {% endif %}
+      </div>
+    </form>
+
+    <h2 data-klappe="zu">Skript ersetzen</h2>
+    <div class="meldung">
+      <p>
+        Überarbeitetes JSON aus der KI hereinreichen, ohne ein neues Projekt
+        anzulegen. Sind die Bildbeschreibungen unverändert, bleiben die Bilder
+        liegen — dann kostet eine Textkorrektur keine Viertelstunde Rechenzeit.
+      </p>
+    </div>
+    <form method="post" action="/projekt/{{ name }}/skript"
+          enctype="multipart/form-data">
+      {{ b.dateiwahl("datei", "Datei suchen …", "noch keine gewählt",
+                     akzeptiert="application/json,.json,.txt",
+                     beschriftung="Überarbeitetes Skript wählen") }}
+      <p class="oder">Oder einfügen</p>
+      <textarea name="eingefuegt" rows="6" class="jsonfeld"
+                placeholder='{ "slug": "…", "segments": [ … ] }'
+                aria-label="Überarbeitetes Skript einfügen"></textarea>
+      <div class="knopfreihe" style="margin-top:1rem">
+        <button type="submit" class="neben">Skript ersetzen</button>
+      </div>
+    </form>
+    {% endif %}
+    {% endset %}
+
+    {% set teil_video %}
+    {% if hat_video %}
+    <h2 data-klappe="auf">Das fertige Video</h2>
+    <div class="ergebnis">
+      <video controls playsinline preload="metadata" src="/projekt/{{ name }}/datei/short.mp4?v={{ video_version }}"
+             {% if thumbnail %}poster="/projekt/{{ name }}/datei/thumbnail.png?v={{ thumbnail }}"{% endif %}></video>
+      <div>
+      {% if vormerken_an and not irgendwo_live %}
+      {# Der Weg ohne Knopfdruck: vormerken, der Autopilot laedt hoch. #}
+      <div class="meldung vormerkung">
+        {% if vorgemerkt %}
+        <p>
+          <strong>Zum Hochladen vorgemerkt</strong> seit
+          {{ vorgemerkt[8:10] }}.{{ vorgemerkt[5:7]}}., {{ vorgemerkt[11:16] }} Uhr.
+          Der Autopilot lädt es in den nächsten Minuten hoch{% if "youtube" in upload.plattformen %}
+          — YouTube geplant für den nächsten freien Tag{% if hochlade_termin %}, frühestens {{ hochlade_termin }} Uhr{% endif %}{% endif %}{% if "tiktok" in upload.plattformen %},
+          TikTok als Entwurf in den Posteingang{% if upload.tiktok_entwurf_uhrzeit %} — am Tag des YouTube-Termins um {{ upload.tiktok_entwurf_uhrzeit }} Uhr{% endif %}{% endif %}.
+        </p>
+        <form method="post" action="/projekt/{{ name }}/vormerken">
+          <input type="hidden" name="an" value="0">
+          <button type="submit" class="neben">Vormerkung zurücknehmen</button>
+        </form>
+        {% else %}
+        <p>
+          Vormerken genügt: Der Autopilot lädt das Video dann selbst hoch{% if "youtube" in upload.plattformen %}
+          — YouTube geplant, eins je Tag{% if hochlade_termin %}, frühestens {{ hochlade_termin }} Uhr{% endif %}{% endif %}{% if "tiktok" in upload.plattformen %};
+          TikTok als Entwurf{% if upload.tiktok_entwurf_uhrzeit %} am selben Tag um {{ upload.tiktok_entwurf_uhrzeit }} Uhr{% endif %}, gepostet wird in der App{% endif %}.
+        </p>
+        <form method="post" action="/projekt/{{ name }}/vormerken">
+          <input type="hidden" name="an" value="1">
+          <button type="submit" class="haupt">Zum Hochladen vormerken</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+        {% for pf in veroeffentlichung if pf.hochgeladen or pf.live %}
+        <p class="lineal-notiz">
+          <strong>{{ pf.label }}:</strong>
+          {% if pf.sichtbarkeit == "ENTWURF" and not pf.live %}Entwurf im Posteingang — in der TikTok-App posten.
+          {% elif pf.geplant_fuer %}geplant, geht am {{ pf.geplant_fuer.strftime("%d.%m. um %H:%M") }} online.
+          {% elif pf.live %}live{% if pf.seit %} seit {{ pf.seit.strftime("%d.%m.%Y") }}{% endif %}.
+          {% else %}hochgeladen{% if pf.sichtbarkeit %} als {{ pf.sichtbarkeit }}{% endif %}.{% endif %}
+          {% if pf.url %}<a href="{{ pf.url }}" target="_blank" rel="noopener">Ansehen</a>{% endif %}
+        </p>
+        {% if pf.schluessel == "tiktok" and pf.sichtbarkeit == "ENTWURF" and not pf.live %}
+        <form method="post" action="/projekt/{{ name }}/gepostet">
+          <button type="submit" class="neben">Auf TikTok gepostet</button>
+        </form>
+        <form method="post" action="/projekt/{{ name }}/tiktok/neu"
+              onsubmit="return confirm('Nur, wenn du den Entwurf in der TikTok-App gelöscht hast — sonst liegt er danach doppelt im Posteingang. Neu schicken?')">
+          <button type="submit" class="neben">Entwurf gelöscht – neu schicken</button>
+        </form>
+        {% endif %}
+        {% endfor %}
+        <h3>Text zum Hochladen</h3>
+        <div class="kopierfeld" id="kopiertext">{{ metadaten_text }}</div>
+        <button type="button" class="neben kopierknopf" id="kopierknopf">In die Zwischenablage</button>
+      </div>
+    </div>
+    {% endif %}
+    {% endset %}
+
+    {% set teil_technik %}
+    {% if hat_video %}
+    <h2 data-klappe="zu">Dateien und Sicherheitszonen</h2>
+    <ul class="dateiliste">
+      <li><a href="/projekt/{{ name }}/datei/short.mp4?v={{ video_version }}" download>short.mp4</a> — sendefertig</li>
+      {% if thumbnail %}
+      <li><a href="/projekt/{{ name }}/datei/thumbnail.png?v={{ thumbnail }}" download>thumbnail.png</a> — Vorschaubild</li>
+      {% endif %}
+      <li><a href="/projekt/{{ name }}/datei/metadata.yaml" download>metadata.yaml</a> — Uploadfelder und Kennzeichnung</li>
+      <li><a href="/projekt/{{ name }}/datei/subtitles.srt" download>subtitles.srt</a></li>
+      <li><a href="/projekt/{{ name }}/datei/project.otio" download>project.otio</a> — offene Timeline</li>
+      {% if hat_vorschau %}
+      <li><a href="/projekt/{{ name }}/datei/preview.mp4?v={{ video_version }}" download>preview.mp4</a> — Sicherheitszonen</li>
+      {% endif %}
+    </ul>
+    <form method="post" action="/projekt/{{ name }}/vorschau" style="margin-top:1rem">
+      <button type="submit" class="neben">Sicherheitszonen prüfen</button>
+    </form>
+    {% endif %}
+    {% endset %}
+
+    {# Der Knopf. Laedt short.mp4 mit den Feldern aus metadata.yaml hoch und
+       vermerkt, was die Plattform meldet. Was schon hochgeladen ist, wird
+       uebersprungen -- ein zweiter Klick schickt kein Duplikat. #}
+    {% set teil_hand %}
+    {% if hat_video %}
+    {% set bereit = verbindungen | selectattr("knopf") | selectattr("verbunden") | list %}
+    <h2 data-klappe="{{ 'zu' if vormerken_an else 'auf' }}">{{ "Von Hand veröffentlichen" if vormerken_an else "Veröffentlichen" }}</h2>
+    <div class="meldung">
+      <p>
+        {% if "youtube" in upload.plattformen %}Der Knopf lädt <code>short.mp4</code>
+        mit Titel, Beschreibung und Hashtags aus „Zum Hochladen“ auf YouTube
+        hoch{% if upload.ki_kennzeichnung %} und setzt das KI-Kennzeichen{% endif %},
+        sichtbar als <strong>{{ upload.youtube_sichtbarkeit }}</strong>.{% endif %}
+        {% if "tiktok" in upload.plattformen %}TikTok bekommt das Video als
+        <strong>Entwurf in den Posteingang</strong> der TikTok-App: Dort wählst du
+        Text, Sound und Sichtbarkeit und postest selbst. Den Text unter „Zum
+        Hochladen“ vorher kopieren.
+        {% else %}TikTok lädst du vorerst von Hand hoch und hakst es unten unter
+        „Veröffentlicht“ ab.{% endif %}
+      </p>
+    </div>
+    <form method="post" action="/projekt/{{ name }}/veroeffentlichen" class="veroeffentlichung"
+          onsubmit="return confirm(this.planen && this.planen.checked
+            ? 'Auf YouTube hochladen und zur gewählten Zeit veröffentlichen?'
+            : 'Jetzt auf den angehakten Plattformen veröffentlichen?')">
+      {% for vb in verbindungen %}
+      {% set pf = veroeffentlichung | selectattr("schluessel", "equalto", vb.schluessel) | first %}
+      <div class="livezeile">
+        {% if vb.knopf %}
+        <label class="auswahl">
+          <input type="checkbox" name="auf_{{ vb.schluessel }}" value="1"
+                 {% if vb.verbunden and not pf.hochgeladen %}checked{% endif %}
+                 {% if not vb.verbunden %}disabled{% endif %}>
+          {{ vb.label }}
+        </label>
+        {% else %}
+        <span class="auswahl">{{ vb.label }}</span>
+        {% endif %}
+        <span class="livestand">
+          {%- if pf.hochgeladen and pf.sichtbarkeit == "ENTWURF" and not pf.live %}
+            Entwurf im TikTok-Posteingang — in der App posten, dann unten unter
+            „Veröffentlicht“ abhaken
+          {%- elif pf.geplant_fuer %}
+            geplant, geht am {{ pf.geplant_fuer.strftime("%d.%m. um %H:%M") }} online
+            {%- if pf.url %} · <a href="{{ pf.url }}" target="_blank" rel="noopener">Link</a>{% endif %}
+          {%- elif pf.hochgeladen %}
+            hochgeladen{% if pf.sichtbarkeit %} als {{ pf.sichtbarkeit }}{% endif %}
+            {%- if pf.url %} · <a href="{{ pf.url }}" target="_blank" rel="noopener">ansehen</a>{% endif %}
+          {%- elif vb.verbunden and not vb.knopf %}<button type="submit" class="neben klein" form="tiktok-entwurf"
+              {% if job and job.status == "laeuft" %}disabled{% endif %}>Als Entwurf an TikTok</button>
+          {%- elif vb.verbunden %}verbunden
+          {%- elif vb.app_da %}<a href="/verbinden/{{ vb.schluessel }}?zurueck=/projekt/{{ name }}">Verbinden</a>
+          {%- else %}<code>{{ vb.variablen }}</code> fehlen in <code>.env</code>
+          {%- endif -%}
+        </span>
+      </div>
+      {% endfor %}
+      {% if "youtube" in upload.plattformen %}
+      <div class="livezeile">
+        <label class="auswahl">
+          <input type="checkbox" name="planen" value="1" {% if planen_vorschlag %}checked{% endif %}>
+          YouTube planen für
+        </label>
+        <input type="datetime-local" name="planen_um" value="{{ planen_vorschlag }}"
+               aria-label="Datum und Uhrzeit der Veröffentlichung auf YouTube">
+      </div>
+      {% endif %}
+      <div class="knopfreihe" style="margin-top:1rem">
+        <button type="submit" class="knopf"
+                {% if not bereit or (job and job.status == "laeuft") %}disabled{% endif %}>
+          Veröffentlichen
+        </button>
+        {# Erzeugt ein Duplikat -- nur anbieten, wo es eines geben kann. #}
+        {% if veroeffentlichung | selectattr("hochgeladen") | list %}
+        <label class="auswahl">
+          <input type="checkbox" name="erneut" value="1"> auch wo schon hochgeladen
+        </label>
+        {% endif %}
+      </div>
+      <p class="lineal-notiz">
+        Nach dem Upload steht daneben, als was die Plattform den Beitrag
+        führt. Ist er privat gelandet, in YouTube Studio freischalten.
+        Einrichtung: <code>docs/veroeffentlichen.md</code>.
+        {% for vb in verbindungen if vb.verbunden %}
+        <span style="white-space:nowrap">
+          <button type="submit" class="neben" form="trennen-{{ vb.schluessel }}">{{ vb.label }} trennen</button>
+        </span>
+        {% endfor %}
+      </p>
+    </form>
+    <form id="tiktok-entwurf" method="post" action="/projekt/{{ name }}/tiktok/entwurf"
+          onsubmit="return confirm('Das Video als Entwurf in deinen TikTok-Posteingang schicken?')"></form>
+    {% for vb in verbindungen if vb.verbunden %}
+    <form id="trennen-{{ vb.schluessel }}" method="post" action="/verbinden/{{ vb.schluessel }}/trennen"
+          onsubmit="return confirm('Die gespeicherte Anmeldung bei {{ vb.label }} löschen?')">
+      <input type="hidden" name="zurueck" value="/projekt/{{ name }}">
+    </form>
+    {% endfor %}
+    {% endif %}
+    {% endset %}
+
+    {# Der Vermerk von Hand -- fuer Uploads ausserhalb der Anwendung. Was der
+       Knopf oben hochlaedt, traegt sich hier selbst ein. #}
+    {% set teil_vermerk %}
+    {% if hat_video or irgendwo_live %}
+    <h2 data-klappe="{{ 'zu' if hat_video else 'auf' }}">Live vermerken</h2>
+    <div class="meldung">
+      <p>
+        Hier hältst du fest, wo der Short online ist. Was der Knopf oben
+        hochlädt, steht schon drin; von Hand hochgeladene Beiträge trägst du
+        hier ein — oder setzt das Häkchen, sobald du einen privat gelandeten
+        Beitrag freigeschaltet hast.
+      </p>
+    </div>
+    <form method="post" action="/projekt/{{ name }}/veroeffentlicht" class="veroeffentlichung">
+      {% for pf in veroeffentlichung %}
+      <div class="livezeile">
+        <label class="auswahl">
+          <input type="checkbox" name="live_{{ pf.schluessel }}" value="1"
+                 {% if pf.live %}checked{% endif %}>
+          {{ pf.label }}
+        </label>
+        <input type="url" name="url_{{ pf.schluessel }}" value="{{ pf.url }}"
+               placeholder="Link zum Beitrag (optional)"
+               aria-label="Link zum Beitrag auf {{ pf.label }}">
+        <span class="livestand">
+          {%- if pf.live %}
+            <span class="zustand live">live</span>
+            {%- if pf.seit %} seit {{ pf.seit.strftime("%d.%m.%Y") }}{% endif %}
+          {%- else %}noch nicht{% endif -%}
+        </span>
+      </div>
+      {% endfor %}
+      <div class="knopfreihe" style="margin-top:1rem">
+        <button type="submit" class="neben">Status speichern</button>
+      </div>
+      <p class="lineal-notiz">
+        Das Datum ist der Tag, an dem du es hier vermerkt hast, nicht der des
+        Uploads — genauer geht es ohne Zugriff auf die Plattformen nicht. Ein
+        entferntes Häkchen lässt den Link stehen.
+      </p>
+    </form>
+    {% endif %}
+    {% endset %}
+
+    {# Ausgabe nach Stand. Fertig: das Video zuerst, darunter zugeklappt
+       alles zum Korrigieren. Sonst der Weg dorthin, Schritt fuer Schritt. #}
+    {% if hat_video %}
+    {{ teil_video }}
+    {{ teil_text }}
+    {{ teil_bilder }}
+    {{ teil_stimme }}
+    {{ teil_bauen }}
+    {{ teil_hand }}
+    {{ teil_vermerk }}
+    {{ teil_technik }}
+    {% else %}
+    {% if zustand.approved and skript and not ist_rueckblick and not (job and job.status == "laeuft") %}
+    <div class="meldung naechster-schritt">
+      <p>
+        <strong>Freigegeben.</strong>
+        {% if eigene_stimme %}Sprich die Segmente unter „Die Stimme" ein — danach baut sich das Video.
+        {% else %}Heute Nacht ab {{ nachtstart }} Uhr entstehen {% if fehlende_bilder %}Bilder, {% endif %}Stimme und Video. Du musst nichts tun.{% endif %}
+      </p>
+    </div>
+    {% endif %}
+    {{ teil_text }}
+    {{ teil_bilder }}
+    {{ teil_stimme }}
+    {{ teil_bauen }}
+    {{ teil_vermerk }}
+    {% endif %}
+  </div>
+
+  <aside class="leiste">
+    <h2>Stufen</h2>
+    <ul class="stufen" id="stufenliste">
+      {% for schluessel, label, fertig in stufen %}
+      <li class="{{ 'erledigt' if fertig else '' }}" data-stufe="{{ schluessel }}">
+        <span class="punkt"></span>{{ label }}
+      </li>
+      {% endfor %}
+    </ul>
+
+    <h2>Zahlen</h2>
+    <dl>
+      {# Die Wortzahl steht am Lineal und aendert sich beim Tippen -- hier
+         waere sie eine zweite, widersprechende Zahl. #}
+      {% if skript %}
+      <dt>Segmente</dt><dd>{{ skript.segments | length }}</dd>
+      {% endif %}
+      <dt>Tempo</dt><dd>{{ tempo }} W/s</dd>
+      <dt>Freigabe</dt><dd>{{ "erteilt" if zustand.approved else "offen" }}</dd>
+      <dt>Bilder</dt><dd>{{ "ComfyUI" if comfy_da else "kein ComfyUI" }}</dd>
+      <dt>Live</dt>
+      <dd>
+        {%- set live = veroeffentlichung | selectattr("live") | list -%}
+        {% if live %}{{ live | map(attribute="label") | join(", ") }}{% else %}nirgends{% endif %}
+      </dd>
+    </dl>
+
+    {% if not comfy_da %}
+    <p class="lineal-notiz" style="color:var(--staubblau-blass);margin-top:1rem">
+      ComfyUI ist nicht erreichbar. Ohne läuft alles außer den Bildern; die
+      werden dann als Platzhalter erzeugt.
+    </p>
+    {% endif %}
+  </aside>
+</div>
+{# Der Lichtkasten. Ein <dialog>, weil der Browser dann Escape, den
+   abgedunkelten Hintergrund und den Fokus selbst besorgt. Die Kacheln bleiben
+   Links: ohne JavaScript und mit Befehl-Klick oeffnet sich das Bild wie
+   bisher. #}
+<dialog id="lichtkasten" class="lichtkasten" aria-label="Bild vergrößert">
+  <button type="button" class="lk-zu" id="lk-zu" aria-label="Schließen">×</button>
+  <button type="button" class="lk-pfeil lk-zurueck" id="lk-zurueck" aria-label="Vorheriges Bild">‹</button>
+  <figure>
+    <img id="lk-bild" alt="">
+    <figcaption>
+      <strong id="lk-titel"></strong>
+      <span id="lk-text"></span>
+      <code id="lk-prompt"></code>
+    </figcaption>
+  </figure>
+  <button type="button" class="lk-pfeil lk-vor" id="lk-vor" aria-label="Nächstes Bild">›</button>
+</dialog>
+{% endblock %}
+
+{% block skript %}
+<script>
+  // Abschnitte ein- und ausklappen. Jede h2 mit data-klappe wird mit allem,
+  // was bis zur naechsten folgt, in ein <details> gesteckt. Was erledigt
+  // ist, kommt zugeklappt (das entscheidet die Vorlage). Ein Klick wird je
+  // Projekt gemerkt -- aber nur, solange die Vorgabe dieselbe bleibt: Ist
+  // das Video fertig, gilt wieder die neue Vorgabe.
+  (function () {
+    const koepfe = Array.from(document.querySelectorAll(".aufbau > div > h2[data-klappe]"));
+    if (!koepfe.length) return;
+    const projekt = {{ name | tojson }};
+    const schluessel = (kopf) =>
+      `klappe:${projekt}:${kopf.textContent.replace(/^\d+\.\s*/, "").trim()}:${kopf.dataset.klappe}`;
+    const gemerkt = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const merken = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+    const kasten = [];
+    koepfe.forEach((kopf) => {
+      const details = document.createElement("details");
+      details.className = "abschnitt";
+      const summary = document.createElement("summary");
+      kopf.before(details);
+      summary.appendChild(kopf);
+      details.appendChild(summary);
+      let n = details.nextSibling;
+      while (n && !(n.nodeType === 1 && n.matches("h2[data-klappe]"))) {
+        const weiter = n.nextSibling;
+        details.appendChild(n);
+        n = weiter;
+      }
+      const k = schluessel(kopf);
+      const wahl = gemerkt(k);
+      details.open = wahl ? wahl === "auf" : kopf.dataset.klappe === "auf";
+      details.addEventListener("toggle", () => merken(k, details.open ? "auf" : "zu"));
+      kasten.push(details);
+    });
+
+    const leiste = document.createElement("div");
+    leiste.className = "klappleiste";
+    [["Alles aufklappen", true], ["Alles zuklappen", false]].forEach(([text, auf]) => {
+      const knopf = document.createElement("button");
+      knopf.type = "button";
+      knopf.className = "neben";
+      knopf.textContent = text;
+      knopf.addEventListener("click", () => kasten.forEach((d) => { d.open = auf; }));
+      leiste.appendChild(knopf);
+    });
+    kasten[0].parentNode.insertBefore(leiste, kasten[0].parentNode.firstChild);
+  })();
+
+  // Lichtkasten: Bilder auf der Seite vergroessern und durchblaettern, statt
+  // fuer jedes einen neuen Tab zu oeffnen.
+  (function () {
+    const kasten = document.getElementById("lichtkasten");
+    const kacheln = Array.from(document.querySelectorAll("a[data-lichtkasten]"));
+    if (!kasten || !kacheln.length || !kasten.showModal) return;
+    const bild = document.getElementById("lk-bild");
+    const titel = document.getElementById("lk-titel");
+    const text = document.getElementById("lk-text");
+    const prompt = document.getElementById("lk-prompt");
+    let stelle = 0;
+
+    function zeigen(i) {
+      stelle = (i + kacheln.length) % kacheln.length;   // am Ende wieder von vorn
+      const k = kacheln[stelle];
+      bild.src = k.href;
+      bild.alt = k.dataset.titel;
+      titel.textContent = k.dataset.titel + " · " + (stelle + 1) + " von " + kacheln.length;
+      text.textContent = k.dataset.text || "";
+      prompt.textContent = k.dataset.prompt || "";
+    }
+
+    kacheln.forEach((k, i) => k.addEventListener("click", e => {
+      // Befehl-, Strg- oder Mittelklick sollen weiter einen Tab oeffnen.
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      zeigen(i);
+      kasten.showModal();
+    }));
+    document.getElementById("lk-zu").addEventListener("click", () => kasten.close());
+    document.getElementById("lk-zurueck").addEventListener("click", () => zeigen(stelle - 1));
+    document.getElementById("lk-vor").addEventListener("click", () => zeigen(stelle + 1));
+    // Klick neben das Bild schliesst.
+    kasten.addEventListener("click", e => { if (e.target === kasten) kasten.close(); });
+    kasten.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); zeigen(stelle - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); zeigen(stelle + 1); }
+    });
+  })();
+
+  // Laengenlineal: Woerter zaehlen, mit dem gemessenen Sprechtempo in Sekunden
+  // umrechnen und gegen die Grenze zeigen, ab der Stufe 4 kuerzen wuerde.
+  const TEMPO = {{ tempo }};          // Woerter je Sekunde
+  const PAUSEN = {{ pausen }};        // Sekunden Pausen zwischen den Segmenten
+  const GRENZE = {{ max_s }};
+  const ZIEL = {{ ziel_s }};
+  const SKALA = GRENZE * 1.18;        // etwas Luft hinter der Grenze
+
+  const felder = document.querySelectorAll(".sprechtext");
+  const wert = document.getElementById("dauer-wert");
+  const balken = document.getElementById("dauer-balken");
+  const kante = document.getElementById("dauer-kante");
+  const notiz = document.getElementById("dauer-notiz");
+  const woerterAnzeige = document.getElementById("wort-zahl");
+
+  function hoeheAnpassen(el) {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+  }
+
+  function alleHoehen() {
+    felder.forEach(hoeheAnpassen);
+  }
+
+  // Die Hoehe haengt an der Spaltenbreite. Ohne Neuberechnung behalten die
+  // Felder die Hoehe vom ersten Laden -- bei schmalem Fenster klaffen dann
+  // Luecken, sobald es breiter wird.
+  // Ohne Skript (Stufe 2 laeuft noch) gibt es kein Manuskript. observe(null)
+  // warf hier und riss den Rest des Blocks mit (09.11.2026).
+  const manuskript = document.querySelector(".manuskript");
+  if (window.ResizeObserver && manuskript) {
+    let vorherigeBreite = 0;
+    new ResizeObserver(eintraege => {
+      const breite = eintraege[0].contentRect.width;
+      if (Math.abs(breite - vorherigeBreite) > 1) {
+        vorherigeBreite = breite;
+        alleHoehen();
+      }
+    }).observe(manuskript);
+  } else if (manuskript) {
+    window.addEventListener("resize", alleHoehen);
+  }
+
+  // Nach dem Laden der Schriften aendern sich die Zeilenumbrueche noch einmal.
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(alleHoehen);
+  }
+
+  function rechnen() {
+    if (!wert) return;  // Rueckblick: kein Lineal
+    let woerter = 0;
+    felder.forEach(f => {
+      const t = f.value.trim();
+      if (t) woerter += t.split(/\s+/).length;
+    });
+    const sekunden = woerter / TEMPO + PAUSEN;
+    const drueber = sekunden > GRENZE;
+
+    wert.textContent = sekunden.toFixed(1).replace(".", ",");
+    wert.classList.toggle("drueber", drueber);
+    balken.style.width = Math.min(sekunden / SKALA * 100, 100) + "%";
+    balken.classList.toggle("drueber", drueber);
+    woerterAnzeige.textContent = woerter + " Wörter";
+
+    if (drueber) {
+      const zuviel = Math.ceil((sekunden - GRENZE) * TEMPO);
+      notiz.textContent =
+        "Über der Grenze. Das Sprachmodell würde um rund " + zuviel +
+        " Wörter kürzen — besser, du entscheidest selbst, was weg kann.";
+    } else if (sekunden < ZIEL - 4) {
+      notiz.textContent = "Kürzer als geplant. Da wäre noch Platz für einen Gedanken.";
+    } else {
+      notiz.textContent = "Passt. Geschätzt aus dem gemessenen Sprechtempo dieser Stimme.";
+    }
+  }
+
+  if (kante) kante.style.left = (GRENZE / SKALA * 100) + "%";
+  felder.forEach(f => {
+    f.addEventListener("input", () => { hoeheAnpassen(f); rechnen(); });
+  });
+  alleHoehen();
+  rechnen();
+
+  // Uploadtext kopieren. Die Clipboard-API gibt es nur in sicheren Kontexten;
+  // 127.0.0.1 zaehlt dazu, eine Adresse im Heimnetz nicht -- dann ueber eine
+  // unsichtbare Textauswahl.
+  const kopierknopf = document.getElementById("kopierknopf");
+  if (kopierknopf) {
+    kopierknopf.addEventListener("click", async () => {
+      const text = document.getElementById("kopiertext").innerText;
+      let geklappt = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        geklappt = true;
+      } catch (e) {
+        const feld = document.createElement("textarea");
+        feld.value = text;
+        feld.style.position = "fixed";
+        feld.style.opacity = "0";
+        document.body.appendChild(feld);
+        feld.select();
+        geklappt = document.execCommand("copy");
+        feld.remove();
+      }
+      kopierknopf.textContent = geklappt ? "Kopiert ✓" : "Kopieren fehlgeschlagen";
+      setTimeout(() => { kopierknopf.textContent = "In die Zwischenablage"; }, 2000);
+    });
+  }
+
+</script>
+{% if job and job.status == "laeuft" %}
+<script>
+  // Eigener Block: Ein Fehler im Seitenskript darueber soll die Abfrage
+  // nicht mehr verhindern -- genau das ist am 09.11.2026 passiert.
+  // Waehrend ein Lauf arbeitet: Stand abfragen, bis er fertig ist.
+  const schrittEl = document.getElementById("lauf-schritt");
+  const dauerEl = document.getElementById("lauf-dauer");
+  const protokollEl = document.getElementById("lauf-protokoll");
+
+  async function abfragen() {
+    try {
+      const antwort = await fetch("/projekt/{{ name }}/stand");
+      // Ein einzelner Fehlschlag (etwa state.json gerade im Schreiben) beendet
+      // die Abfrage nicht, sonst bleibt die Seite stehen.
+      if (!antwort.ok) { setTimeout(abfragen, 4000); return; }
+      const stand = await antwort.json();
+
+      document.querySelectorAll("#stufenliste li").forEach(li => {
+        li.classList.toggle("erledigt", stand.stufen[li.dataset.stufe]);
+      });
+
+      if (stand.job) {
+        if (schrittEl) schrittEl.textContent = stand.job.schritt || "läuft";
+        if (dauerEl) dauerEl.textContent = stand.job.dauer_s + " s";
+        if (protokollEl) protokollEl.textContent = stand.job.zeilen.join("\n");
+        if (stand.job.status !== "laeuft") {
+          location.reload();
+          return;
+        }
+      }
+      setTimeout(abfragen, 1500);
+    } catch (e) {
+      setTimeout(abfragen, 4000);
+    }
+  }
+  setTimeout(abfragen, 1500);
+</script>
+{% endif %}
+{% endblock %}

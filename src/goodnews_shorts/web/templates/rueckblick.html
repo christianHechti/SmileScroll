@@ -1,0 +1,114 @@
+{% extends "basis.html" %}
+
+{% block titel %}Rückblick — {{ kanal }}{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Wochenrückblick</h1>
+  <p class="unterzeile">
+    Mehrere fertige Kurzvideos in einem langen Video — für TikTok über
+    {{ mindest_s | int }} Sekunden. Bilder und Aufnahmen werden übernommen; neu
+    eingesprochen wird nur der Einstiegssatz. Vor jede Nachricht kommt eine
+    Tafel mit ihrer Nummer.
+  </p>
+
+  {% if fehler %}
+  <div class="meldung fehler"><p>{{ fehler }}</p></div>
+  {% endif %}
+
+  {% if rueckblicke %}
+  <h2>Rückblicke</h2>
+  {% with projekte = rueckblicke %}{% include "_projektliste.html" %}{% endwith %}
+  {% endif %}
+
+  <h2>Platz-Ansagen</h2>
+  <p class="nachtzahlen ansagen">
+    {% for n, datei in ansagen %}
+    <span class="zustand {{ 'fertig' if datei else 'offen' }}"
+          title="{{ datei.name if datei else 'noch nicht eingesprochen' }}">Platz {{ n }} {{ "✓" if datei else "fehlt" }}</span>
+    {% endfor %}
+  </p>
+  <p class="lineal-notiz">
+    Am einfachsten im ersten Rückblick auf der Einsprechseite aufnehmen — sie
+    werden dann gemerkt und kommen in jeden weiteren von selbst. Oder Dateien
+    selbst ablegen: <code>{{ ansagen_ordner }}/platz_1.m4a</code>,
+    <code>platz_2.m4a</code> … (auch .wav oder .mp3). Neu einsprechen ersetzt
+    die alte.
+  </p>
+
+  <h2>Neuer Rückblick</h2>
+
+  {% if projekte %}
+  <form method="post" action="/rueckblick" id="rueckblick">
+    <p class="lineal-notiz">Welche Kurzvideos, auf welchem Platz? Das Video zählt
+      herunter — vom höchsten Platz bis Platz 1, die beste Nachricht zuletzt.</p>
+    <ul class="nachtliste">
+      {% for p in projekte %}
+      <li>
+        <label class="platzwahl">
+          <select name="platz_{{ p.name }}" data-dauer="{{ p.dauer }}" aria-label="Platz für {{ p.titel }}">
+            <option value="">–</option>
+            {% for n in range(1, teile[1] + 1) %}<option value="{{ n }}">Platz {{ n }}</option>{% endfor %}
+          </select>
+          <span class="titel">{{ p.titel }}</span>
+        </label>
+        <input type="text" name="kurz_{{ p.name }}" value="{{ p.kurz }}" class="kurztext"
+               aria-label="Kurztext für die Rangliste" title="Kurztext für die Rangliste, 3–4 Wörter">
+        <span class="nachtzahlen">
+          <span class="zustand">{{ p.datum[8:10] }}.{{ p.datum[5:7] }}.</span>
+          {% if p.dauer %}<span class="zustand">{{ p.dauer | round | int }} s</span>{% endif %}
+          {% for pl in p.live %}<span class="zustand fertig">{{ pl }}</span>{% endfor %}
+          {% for r in p.verwendet %}<span class="zustand offen" title="Steckt schon in einem Rückblick">im Rückblick {{ r }}</span>{% endfor %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="lineal-notiz">
+      {{ teile[0] }} bis {{ teile[1] }} Stück, Plätze ab 1 ohne Lücke.
+      „Platz 1“, „Platz 2“ … sprichst du einmal ein; danach kommen sie in
+      jeden Rückblick von selbst. Das Feld neben jedem Titel ist der Text in
+      der Rangliste oben im Video — drei, vier Wörter. <span id="summe"></span>
+    </p>
+
+    <label class="feld">
+      Einstiegssatz (wird eingesprochen)
+      <input type="text" name="einleitung" id="einleitung" value="{{ einleitung }}">
+    </label>
+
+    <button type="submit" class="haupt">Rückblick anlegen und einsprechen</button>
+  </form>
+  {% else %}
+  <p class="leer">Noch kein fertiges Kurzvideo mit eigenen Aufnahmen.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block skript %}
+<script>
+(function () {
+  const form = document.getElementById("rueckblick");
+  if (!form) return;
+  const MINDEST = {{ mindest_s }};
+  const ZAHLWORT = {2: "Zwei", 3: "Drei", 4: "Vier", 5: "Fünf"};
+  const einleitung = document.getElementById("einleitung");
+  const summe = document.getElementById("summe");
+  let angefasst = false;
+  einleitung.addEventListener("input", () => { angefasst = true; });
+
+  function aktualisieren() {
+    const gewaehlt = [...form.querySelectorAll("select[name^=platz_]")].filter(w => w.value);
+    const sekunden = gewaehlt.reduce((s, k) => s + Number(k.dataset.dauer || 0), 0);
+    // Rund drei Sekunden fuer den Einstiegssatz.
+    // Dazu je Nachricht rund 1,5 s fuer die Platz-Ansage.
+    const gesamt = gewaehlt.length ? sekunden + 3 + 1.5 * gewaehlt.length : 0;
+    summe.textContent = gewaehlt.length
+      ? `Zusammen etwa ${Math.round(gesamt)} s${gesamt < MINDEST ? " — zu kurz für TikTok, eins mehr nehmen" : ""}.`
+      : "";
+    if (!angefasst && ZAHLWORT[gewaehlt.length]) {
+      einleitung.value = einleitung.value.replace(/^\S+/, ZAHLWORT[gewaehlt.length]);
+    }
+  }
+  form.addEventListener("change", aktualisieren);
+})();
+</script>
+{% endblock %}

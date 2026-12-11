@@ -1,0 +1,24 @@
+{% extends "basis.html" %}
+
+{% block titel %}Schlüssel — {{ kanal }}{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Schlüssel bitte</h1>
+  <p class="unterzeile">
+    Diese Oberfläche ist im WLAN erreichbar, aber nicht für alle. Der
+    Schlüssel steht am Mac auf der Seite <strong>WLAN</strong> und in der
+    Startmeldung von <code>shorts web</code>.
+  </p>
+  {% if falsch %}
+  <div class="meldung fehler"><p>Der Schlüssel stimmt nicht.</p></div>
+  {% endif %}
+  <form method="get" class="eingabe-zeile">
+    <input type="text" name="schluessel" autocomplete="off" autocapitalize="none"
+           autocorrect="off" spellcheck="false" inputmode="text" autofocus
+           placeholder="acht Zeichen" aria-label="Schlüssel">
+    <button type="submit" class="haupt">Weiter</button>
+  </form>
+  <p class="lineal-notiz">Danach merkt sich dieser Browser den Schlüssel.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "basis.html" %}
+
+{% block titel %}Einsprechen — {{ skript.title }}{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <p class="unterzeile" style="margin-bottom:0.3rem"><a href="/projekt/{{ name }}">← {{ skript.title }}</a></p>
+  <h1>Einsprechen</h1>
+  <p class="unterzeile">
+    <span id="zaehler">{{ vorhanden | length }} von {{ skript.segments | length }}</span> Sätzen aufgenommen.
+    {% if fehlende_bilder %}
+    Die Bilder fehlen noch ({{ fehlende_bilder | length }}) — das Video entsteht, sobald sie da sind.
+    {% else %}
+    Die Bilder sind fertig — nach dem letzten Satz baut sich das Video von selbst.
+    {% endif %}
+  </p>
+
+  <div class="meldung fehler" id="mikro-fehler" hidden>
+    <p>Das Mikrofon lässt sich nicht öffnen.</p>
+    <p class="hinweis">Am Handy geht das nur über die sichere Adresse (https) mit
+      installiertem Zertifikat — Anleitung auf der Seite <strong>WLAN</strong> am Mac.
+      Und einmal den Zugriff aufs Mikrofon erlauben.</p>
+  </div>
+  <div class="meldung gut" id="video-meldung" hidden>
+    <p>Alle Sätze sind da — das Video wird gebaut. <a href="/projekt/{{ name }}">Zum Projekt</a></p>
+  </div>
+
+  {% for seg in skript.segments %}
+  <section class="satz {% if seg.index in vorhanden %}fertig{% endif %}" data-nummer="{{ seg.index }}" id="satz-{{ seg.index }}">
+    <div class="satz-kopf">
+      <span class="satz-nummer">{{ seg.index }}</span>
+      <span class="satz-stand">{% if seg.index in vorhanden %}✓ aufgenommen{% else %}fehlt{% endif %}</span>
+    </div>
+    <p class="satz-text">{{ seg.text }}</p>
+    <audio class="satz-ton" controls preload="none"
+           {% if seg.index in vorhanden %}src="/projekt/{{ name }}/aufnahme/{{ seg.index }}?v={{ vorhanden[seg.index] }}"{% else %}hidden{% endif %}></audio>
+    <div class="satz-knoepfe">
+      <button type="button" class="haupt aufnehmen">{% if seg.index in vorhanden %}Neu aufnehmen{% else %}Aufnehmen{% endif %}</button>
+      <button type="button" class="haupt behalten" hidden>Behalten</button>
+      <button type="button" class="neben verwerfen" hidden>Nochmal</button>
+    </div>
+    <p class="satz-hinweis lineal-notiz" hidden></p>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block skript %}
+<script>
+(function () {
+  const NAME = {{ name | tojson }};
+  const GESAMT = {{ skript.segments | length }};
+  // Safari nimmt MP4/AAC auf, Chrome und Android WebM/Opus. Die Pipeline nimmt beides.
+  const FORMAT = window.MediaRecorder && MediaRecorder.isTypeSupported("audio/mp4")
+    ? {mime: "audio/mp4", endung: "m4a"}
+    : {mime: "audio/webm", endung: "webm"};
+  let laeuft = null;  // {satz, recorder, strom}
+
+  // Je Aufnahme ein frischer Mikrofonstrom, danach wieder schliessen. Safari
+  // lieferte mit einem wiederverwendeten Strom ab der zweiten Aufnahme nur
+  // noch leere Dateien (08.10.2026).
+  function mikrofon() {
+    // Ohne Rauschunterdrueckung und automatische Lautstaerke: Die verfaelschen
+    // eine Sprachaufnahme hoerbar, und der Raum ist ohnehin leise.
+    return navigator.mediaDevices.getUserMedia({
+      audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false},
+    });
+  }
+
+  function knoepfe(satz, zustand) {
+    satz.querySelector(".aufnehmen").hidden = zustand === "fertig-offen";
+    satz.querySelector(".behalten").hidden = zustand !== "fertig-offen";
+    satz.querySelector(".verwerfen").hidden = zustand !== "fertig-offen";
+  }
+
+  function hinweis(satz, text) {
+    const p = satz.querySelector(".satz-hinweis");
+    p.textContent = text || "";
+    p.hidden = !text;
+  }
+
+  async function starten(satz) {
+    if (laeuft) return;
+    let s;
+    try {
+      s = await mikrofon();
+    } catch (e) {
+      document.getElementById("mikro-fehler").hidden = false;
+      return;
+    }
+    const teile = [];
+    const recorder = new MediaRecorder(s, {mimeType: FORMAT.mime});
+    recorder.ondataavailable = e => { if (e.data && e.data.size) teile.push(e.data); };
+    recorder.onstop = () => {
+      s.getTracks().forEach(t => t.stop());
+      satz.classList.remove("nimmt-auf");
+      const blob = new Blob(teile, {type: FORMAT.mime});
+      // Unter 2 KB ist kein Satz drin -- nicht erst anbieten.
+      if (blob.size < 2048) {
+        satz._aufnahme = null;
+        knoepfe(satz, "ruhe");
+        hinweis(satz, "Die Aufnahme ist leer — bitte nochmal aufnehmen.");
+        return;
+      }
+      satz._aufnahme = blob;
+      const ton = satz.querySelector(".satz-ton");
+      ton.src = URL.createObjectURL(blob);
+      ton.hidden = false;
+      knoepfe(satz, "fertig-offen");
+      hinweis(satz, "Anhören — dann behalten oder nochmal.");
+    };
+    // In Stuecken von einer Sekunde: Safari gibt die Daten sonst erst beim
+    // Stoppen heraus, und dann mitunter gar nicht.
+    recorder.start(1000);
+    laeuft = {satz, recorder};
+    satz.classList.add("nimmt-auf");
+    satz.querySelector(".aufnehmen").textContent = "Stopp";
+    hinweis(satz, "");
+  }
+
+  function stoppen() {
+    if (!laeuft) return;
+    laeuft.recorder.stop();
+    laeuft.satz.querySelector(".aufnehmen").textContent = "Neu aufnehmen";
+    laeuft = null;
+  }
+
+  async function behalten(satz) {
+    const nummer = satz.dataset.nummer;
+    const daten = new FormData();
+    daten.append("aufnahme_" + nummer, satz._aufnahme, "segment." + FORMAT.endung);
+    hinweis(satz, "Wird gespeichert …");
+    satz.querySelector(".behalten").disabled = true;
+    try {
+      const antwort = await fetch("/projekt/" + encodeURIComponent(NAME) + "/aufnahmen",
+                                  {method: "POST", body: daten, headers: {"X-Aufnahme": "1"}});
+      const stand = await antwort.json().catch(() => null);
+      if (!stand) throw new Error(antwort.status);
+      if ((stand.abgelehnt || []).includes(Number(nummer))) {
+        // Der Server hat sie nicht genommen -- die alte Aufnahme bleibt.
+        knoepfe(satz, "ruhe");
+        hinweis(satz, (stand.warnungen || []).join(" ") + " Bitte nochmal aufnehmen.");
+        return;
+      }
+      satz.classList.add("fertig");
+      satz.querySelector(".satz-stand").textContent = "✓ aufgenommen";
+      knoepfe(satz, "ruhe");
+      const schnitt = (stand.zuschnitt || {})[nummer];
+      const stille = schnitt && (schnitt[0] || schnitt[1])
+        ? `Stille entfernt: vorn ${schnitt[0].toFixed(2)} s, hinten ${schnitt[1].toFixed(2)} s.`
+        : "";
+      hinweis(satz, [stille, ...(stand.warnungen || [])].filter(Boolean).join(" "));
+      document.getElementById("zaehler").textContent =
+        (GESAMT - stand.fehlen.length) + " von " + GESAMT;
+      if (stand.video) document.getElementById("video-meldung").hidden = false;
+      // Weiter zum naechsten fehlenden Satz.
+      const naechster = document.querySelector(".satz:not(.fertig)");
+      if (naechster) naechster.scrollIntoView({behavior: "smooth", block: "center"});
+    } catch (e) {
+      hinweis(satz, "Speichern hat nicht geklappt (" + e.message + "). Nochmal versuchen.");
+    } finally {
+      satz.querySelector(".behalten").disabled = false;
+    }
+  }
+
+  document.querySelectorAll(".satz").forEach(satz => {
+    satz.querySelector(".aufnehmen").addEventListener("click", () => {
+      if (laeuft && laeuft.satz === satz) stoppen(); else starten(satz);
+    });
+    satz.querySelector(".behalten").addEventListener("click", () => behalten(satz));
+    satz.querySelector(".verwerfen").addEventListener("click", () => {
+      satz._aufnahme = null;
+      knoepfe(satz, "ruhe");
+      hinweis(satz, "");
+      starten(satz);
+    });
+  });
+})();
+</script>
+{% endblock %}

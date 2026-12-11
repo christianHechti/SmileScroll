@@ -1,0 +1,54 @@
+{# Die Projektliste -- Startseite und Rueckblick-Seite. Erwartet 'projekte'. #}
+  <ul class="projektliste">
+    {% for p in projekte %}
+    <li>
+      <a href="/projekt/{{ p.name }}">
+        <span class="titel">{{ p.titel }}</span>
+        <span class="zustand datum" title="Erstellt">{{ p.erstellt }}</span>
+        {% if p.laeuft %}
+          <span class="zustand laeuft">läuft</span>
+        {% elif p.rueckblick and not p.fertig %}
+          <span class="zustand offen">Einstieg einsprechen</span>
+        {% elif p.fertig %}
+          <span class="zustand fertig">Video fertig</span>
+        {% elif p.freigegeben and p.bilder_fehlen %}
+          <span class="zustand offen" title="{{ p.bilder_fehlen }} Bilder fehlen">Bilder {{ "heute Nacht" if nachtstart and p.nachts else "fehlen" }}</span>
+        {% elif p.freigegeben %}
+          <span class="zustand">freigegeben</span>
+        {% else %}
+          <span class="zustand offen">wartet auf Freigabe</span>
+        {% endif %}
+        {# Wo der Short online ist. Hochgeladen wird von Hand -- ohne diese
+           Marke sieht man einem fertigen Video nicht an, ob es das schon
+           hinter sich hat. #}
+        {% for plattform in p.live %}
+          <span class="zustand live">{{ plattform }} live</span>
+        {% endfor %}
+        {% if p.vorgemerkt and not p.live %}
+          <span class="zustand vorgemerkt">vorgemerkt</span>
+        {% endif %}
+        <span class="zustand">{{ p.stufen }}/{{ stufen_gesamt }}</span>
+      </a>
+      {# Auswaehlen direkt in der Liste -- der Autopilot laedt dann hoch. #}
+      {% if vormerken_an and p.fertig and not p.live and not p.laeuft %}
+      <form method="post" action="/projekt/{{ p.name }}/vormerken">
+        <input type="hidden" name="an" value="{{ '0' if p.vorgemerkt else '1' }}">
+        <input type="hidden" name="zurueck" value="/#gruppe-hochladen">
+        <button type="submit" class="neben klein"
+                aria-label="„{{ p.titel }}“ {{ 'nicht mehr hochladen' if p.vorgemerkt else 'zum Hochladen vormerken' }}">
+          {{ "Zurücknehmen" if p.vorgemerkt else "Vormerken" }}
+        </button>
+      </form>
+      {% endif %}
+      {# Nachfrage vor dem Wegraeumen. Sie ist nicht die eigentliche
+         Sicherung -- das ist der Papierkorb --, aber sie verhindert den
+         Fehlklick beim Ueberfliegen der Liste. #}
+      <form method="post" action="/projekt/{{ p.name }}/loeschen"
+            onsubmit="return confirm('„{{ p.titel }}“ in den Papierkorb legen?')">
+        <button type="submit" class="wegraeumen" {% if p.laeuft %}disabled{% endif %}
+                title="In den Papierkorb legen"
+                aria-label="„{{ p.titel }}“ in den Papierkorb legen">×</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>

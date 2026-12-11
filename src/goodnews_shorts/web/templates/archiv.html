@@ -1,0 +1,18 @@
+{% extends "basis.html" %}
+
+{% block titel %}Archiv · {{ kanal }}{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Archiv</h1>
+  <p class="unterzeile">
+    Was auf mindestens einer Plattform live ist. Die Marken zeigen, wo — fehlt
+    eine, steht das Video dort noch aus.
+  </p>
+  {% if projekte %}
+  {% include "_projektliste.html" %}
+  {% else %}
+  <p class="leer">Noch nichts veröffentlicht.</p>
+  {% endif %}
+</div>
+{% endblock %}

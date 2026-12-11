@@ -1,0 +1,91 @@
+{% extends "basis.html" %}
+{% import "bausteine.html" as b %}
+{% block titel %}Skript einlesen{% endblock %}
+
+{% block inhalt %}
+<div class="schmal">
+  <h1>Fertiges Skript einlesen</h1>
+  <p class="unterzeile">
+    Für den Weg ohne API: Den <a href="/prompt">Prompt</a> (aus <code>prompts/manuell.md</code>) mitsamt
+    Artikel in eine beliebige KI geben, das JSON hier hereinreichen. Geprüft wird
+    gegen dasselbe Datenmodell, das auch ein erzeugtes Skript durchlaufen muss.
+  </p>
+
+  {% if fehler %}
+  <div class="meldung fehler">
+    <p style="white-space:pre-wrap">{{ fehler }}</p>
+    {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
+  </div>
+  {% endif %}
+
+  <form method="post" action="/import" enctype="multipart/form-data">
+    <p class="oder">Datei wählen</p>
+    {{ b.dateiwahl("datei", "Datei suchen …", "noch keine gewählt",
+                   akzeptiert="application/json,.json,.txt",
+                   beschriftung="JSON-Datei wählen") }}
+
+    <p class="oder">Oder einfügen</p>
+    <textarea name="eingefuegt" rows="12" class="jsonfeld"
+              placeholder='{&#10;  "slug": "…",&#10;  "title": "…",&#10;  "segments": [ … ]&#10;}'
+              aria-label="JSON einfügen"></textarea>
+    <p class="lineal-notiz">
+      Ein <code>```json</code>-Zaun drumherum stört nicht, der wird entfernt.
+      Vorgesehenes Wortbudget für die eingestellte Stimme: {{ budget }} Wörter.
+    </p>
+
+    <div class="knopfreihe" style="margin-top:1.4rem">
+      <button type="submit" class="haupt">Einlesen</button>
+      {# .schalter ist der Container, das Label gehoert hinein -- sonst bricht
+         die Zeile zwischen Kaestchen und Beschriftung um. #}
+      <div class="schalter" style="margin:0">
+        <label>
+          <input type="checkbox" name="sofort" value="1">
+          Bilder sofort rechnen
+        </label>
+        <label>
+          <input type="checkbox" name="platzhalter_bilder" value="1">
+          Platzhalter-Bilder (schnell, zum Prüfen)
+        </label>
+      </div>
+    </div>
+    <p class="lineal-notiz" style="margin-top:0.8rem">
+      {% if nachtstart %}
+      Die Bilder rechnet der <a href="/nachtlauf">Nachtlauf</a> heute ab
+      {{ nachtstart }} Uhr — rund zwölf Minuten je Bild, zehn Bilder je Projekt.
+      Die Oberfläche muss dafür offen bleiben und der Deckel aufgeklappt.
+      {% else %}
+      Kein automatischer Nachtlauf eingestellt (<code>nachtlauf.start</code> in
+      <code>style.yaml</code>). Bilder über den <a href="/nachtlauf">Nachtlauf</a>
+      oder auf der Projektseite starten.
+      {% endif %}
+      Stimme und Montage startest du danach auf der Projektseite.
+    </p>
+  </form>
+
+  <h2>Was dabei übersprungen wird</h2>
+  <div class="meldung">
+    <p>
+      Das Projekt wird als freigegeben angelegt; der Zwischenstopp entfällt,
+      weil du das Skript schon in der Hand hattest.
+    </p>
+  </div>
+
+  <p class="lineal-notiz">
+    <a href="/">Zurück zu allen Projekten</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block skript %}
+<script>
+  // Den Dateinamen selbst anzeigen -- der Browser-Knopf traegt ihn nicht
+  // ueberall. Ohne JavaScript bleibt das Feld trotzdem bedienbar.
+  const dateiFeld = document.querySelector('.dateiwahl input[type=file]');
+  const dateiName = document.querySelector(".dateiwahl-name");
+  dateiFeld.addEventListener("change", () => {
+    dateiName.textContent = dateiFeld.files.length
+      ? dateiFeld.files[0].name
+      : "noch keine gewählt";
+  });
+</script>
+{% endblock %}
