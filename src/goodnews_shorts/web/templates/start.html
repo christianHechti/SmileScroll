@@ -6,13 +6,15 @@
 
 {% block inhalt %}
 {% set h = heute %}
-{% set offen = h.freigeben | length + h.einsprechen | length + h.auswaehlen | length %}
+{% set offen = h.freigeben | length + h.ohne_skript | length + h.einsprechen | length + h.auswaehlen | length %}
 <div class="schmal">
   <h1>Heute</h1>
   <p class="unterzeile">
     {% if offen %}
       {% if h.freigeben %}{{ h.freigeben | length }} {{ "Skript" if h.freigeben | length == 1 else "Skripte" }} zum Freigeben{% endif %}
-      {%- if h.freigeben and (h.auswaehlen or h.einsprechen) %}, {% endif %}
+      {%- if h.freigeben and h.ohne_skript %}, {% endif %}
+      {%- if h.ohne_skript %}{{ h.ohne_skript | length }} ohne Skript{% endif %}
+      {%- if (h.freigeben or h.ohne_skript) and (h.auswaehlen or h.einsprechen) %}, {% endif %}
       {%- if h.auswaehlen %}{{ h.auswaehlen | length }} {{ "Video" if h.auswaehlen | length == 1 else "Videos" }} zum Auswählen{% endif %}
       {%- if h.auswaehlen and h.einsprechen %}, {% endif %}
       {%- if h.einsprechen %}{{ h.einsprechen | length }} zum Einsprechen{% endif %}.
@@ -55,6 +57,38 @@
             {% endif %}
           </span>
         </a>
+        <form method="post" action="/projekt/{{ p.name }}/loeschen"
+              onsubmit="return confirm('„{{ p.titel }}“ in den Papierkorb legen?')">
+          <button type="submit" class="wegraeumen" {% if p.laeuft %}disabled{% endif %}
+                  title="In den Papierkorb legen"
+                  aria-label="„{{ p.titel }}“ in den Papierkorb legen">×</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if h.ohne_skript %}
+  <section class="heute-abschnitt" id="ohne-skript">
+    <h2>Skript fehlt <span class="zutun-zahl">{{ h.ohne_skript | length }}</span></h2>
+    <p class="lineal-notiz">Der Artikel ist geholt, aber das Skript ist gescheitert oder wurde unterbrochen. Noch einmal schreiben lassen oder wegräumen.</p>
+    <ul class="projektliste freigabeliste">
+      {% for p in h.ohne_skript %}
+      <li>
+        <a href="/projekt/{{ p.name }}">
+          <span class="titel">{{ p.titel }}</span>
+          {% if p.skript_fehler and not p.laeuft %}<span class="anfang">{{ p.skript_fehler }}</span>{% endif %}
+          <span class="marken">
+            <span class="zustand datum" title="Erstellt">{{ p.erstellt }}</span>
+            {% if p.laeuft %}<span class="zustand laeuft">Skript wird geschrieben</span>{% endif %}
+          </span>
+        </a>
+        <form method="post" action="/projekt/{{ p.name }}/skript/schreiben">
+          <input type="hidden" name="zurueck" value="/#ohne-skript">
+          <button type="submit" class="neben" {% if p.laeuft %}disabled{% endif %}
+                  title="Skript aus dem vorhandenen Artikel neu schreiben">Neu schreiben</button>
+        </form>
         <form method="post" action="/projekt/{{ p.name }}/loeschen"
               onsubmit="return confirm('„{{ p.titel }}“ in den Papierkorb legen?')">
           <button type="submit" class="wegraeumen" {% if p.laeuft %}disabled{% endif %}

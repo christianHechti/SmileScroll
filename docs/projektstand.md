@@ -2218,3 +2218,32 @@ fiel mangels Kurzvideos aus.
 einem Video draußen (Wolbachia, 3 Aufrufe). Vor der nächsten Prompt-Änderung
 vier bis fünf v23-Videos abwarten, sonst lassen sich die Fassungen nicht
 mehr trennen.
+
+## 53. Projekte ohne Skript nicht mehr unter „Freigeben" (16.12.2026)
+
+**Befund.** Auf „Heute" standen unter „Skript lesen und freigeben" Einträge
+mit blossem Ordnernamen und nichts zum Freigeben. Ursache: Die Startseite
+ordnete jedes nicht freigegebene Projekt dort ein, auch wenn Stufe 2 nie ein
+Skript abgelegt hatte. Das passiert, wenn die Themensuche einen Artikel
+holt, das Projekt anlegt und das Skript dann scheitert (Sprachmodell nicht
+erreichbar, Zeitüberschreitung, drei Fehlversuche) — das Projekt bleibt
+absichtlich liegen —, oder wenn der Dienst während der gut drei Minuten
+Skriptschreiben neu startet. Den Grund sah man nirgends: Er stand nur in der
+Meldung des Hintergrundlaufs, die im Speicher lebt. Und der im Code
+versprochene „zweite Versuch auf der Projektseite" hatte keinen Knopf.
+
+**Jetzt.**
+- Eigene Gruppe `ohne_skript` (`web/app.py::_gruppe`), auf „Heute" als
+  Abschnitt „Skript fehlt" mit Artikeltitel, Grund, Knopf „Neu schreiben"
+  und Papierkorb.
+- `stages/script.py::fuer_projekt` vermerkt den Grund in
+  `notes["skript_fehler"]` und löscht ihn beim Erfolg.
+- Neue Route `POST /projekt/{name}/skript/schreiben`; die Projektseite zeigt
+  ohne Skript einen Hinweis mit demselben Knopf.
+- `Project._write_model` schreibt jetzt erst in eine Zwischendatei und
+  benennt dann um. Vorher konnte die Oberfläche eine halb geschriebene
+  `state.json` lesen, während ein Hintergrundlauf schrieb (im Test
+  aufgefallen).
+
+Vorhandene leere Projekte landen von selbst im neuen Abschnitt; einen Grund
+zeigen sie nicht, weil er damals nicht vermerkt wurde.

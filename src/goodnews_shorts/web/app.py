@@ -54,15 +54,22 @@ STUFEN = [
     ("render", "Video montiert"),
 ]
 
-def _gruppe(zustand, fehlende_bilder: int) -> str:
+def _gruppe(zustand, fehlende_bilder: int, hat_skript: bool = True) -> str:
     """Der naechste Schritt eines Projekts -- die Startseite (``heute``)
     ordnet danach.
 
     Live auf irgendeiner Plattform heisst Archiv -- auch wenn die andere
     noch fehlt; die Marken in der Archivliste zeigen, wo es steht.
+
+    Ohne lesbares Skript gibt es nichts freizugeben: Stufe 2 ist
+    gescheitert oder wurde unterbrochen (Server neu gestartet, Sprachmodell
+    nicht erreichbar). Solche Projekte standen bis 16.12.2026 mit blossem
+    Titel unter "Freigeben".
     """
     if zustand.live_plattformen():
         return "archiv"
+    if not zustand.approved and not hat_skript:
+        return "ohne_skript"
     if not zustand.approved:
         return "freigabe"
     if zustand.done("render"):
@@ -218,13 +225,19 @@ def erstelle_app(style: Style) -> FastAPI:
             titel = d.name
             fehlen = 0
             anfang = ""
+            hat_skript = False
             try:
                 skript_ = p.read_script()
                 titel = skript_.title
                 fehlen = len(arbeit.fehlende_bilder(p, skript_))
                 anfang = skript_.segments[0].text if skript_.segments else ""
+                hat_skript = bool(skript_.segments)
             except (FileNotFoundError, ValueError):
-                pass
+                # Ohne Skript wenigstens den Artikeltitel statt des Ordnernamens.
+                try:
+                    titel = p.read_article().title or titel
+                except (FileNotFoundError, ValueError):
+                    pass
             yt = zustand.veroeffentlicht.get("youtube")
             tt = zustand.veroeffentlicht.get("tiktok")
             eintraege.append(
@@ -265,7 +278,9 @@ def erstelle_app(style: Style) -> FastAPI:
                     # Modells nimmt die Nachtwache nicht.
                     "nachts": fehlen > 0 and nachtlauf_passt(p),
                     "rueckblick": rueckblicke,
-                    "gruppe": _gruppe(zustand, fehlen),
+                    "gruppe": _gruppe(zustand, fehlen, hat_skript),
+                    # Warum Stufe 2 scheiterte, von stages/script.py vermerkt.
+                    "skript_fehler": zustand.notes.get("skript_fehler"),
                     # Aus dem Zustand; aeltere Projekte ohne Zeitstempel
                     # tragen das Datum im Ordnernamen.
                     "erstellt": (
@@ -289,7 +304,7 @@ def erstelle_app(style: Style) -> FastAPI:
         kurz = projekte()
         rueck = projekte(rueckblicke=True)
         out: dict = {
-            "freigeben": [], "einsprechen": [], "auswaehlen": [], "geplant": [],
+            "freigeben": [], "ohne_skript": [], "einsprechen": [], "auswaehlen": [], "geplant": [],
             "nachts": [], "bauen": [], "haengt": [],
             "archiviert": sum(1 for e in kurz if e["gruppe"] == "archiv"),
         }
@@ -300,6 +315,8 @@ def erstelle_app(style: Style) -> FastAPI:
                 e["befunde"] = len(bericht.sichtbar) if bericht else None
                 e["blocker"] = bericht.blocker if bericht else 0
                 out["freigeben"].append(e)
+            elif g == "ohne_skript" and not e["rueckblick"]:
+                out["ohne_skript"].append(e)
             elif e["rueckblick"] and not e["fertig"] and g != "archiv":
                 out["einsprechen"].append(e)
             elif g == "hochladen":
@@ -983,6 +1000,7 @@ def erstelle_app(style: Style) -> FastAPI:
             # braucht eine Freigabe. Im Handbetrieb ist das Projekt schon beim
             # Anlegen freigegeben -- der Mensch hat das Skript mitgebracht.
             braucht_freigabe=skript is not None and not zustand.approved,
+            skript_fehler=zustand.notes.get("skript_fehler"),
         )
 
     @app.get("/projekt/{name}/stand")
@@ -1347,6 +1365,25 @@ def erstelle_app(style: Style) -> FastAPI:
         if not arbeit.bild_loeschen(projekt, nummer):
             return projekt_seite(name, hinweis=f"Bild {nummer} lag gar nicht vor.")
         return RedirectResponse(f"/projekt/{name}", status_code=303)
+
+    @app.post("/projekt/{name}/skript/schreiben")
+    def skript_neu_schreiben(name: str, zurueck: str = Form("")):
+        """Stufe 2 noch einmal -- fuer Projekte, deren Skript gescheitert ist.
+
+        Der Artikel liegt schon da; neu geholt wird er nicht.
+        """
+        projekt = projekt_oder_fehler(name)
+        ziel = zurueck if zurueck.startswith("/") else f"/projekt/{name}"
+        if not projekt.article_file.exists():
+            return RedirectResponse(
+                f"{ziel}?fehler={_quote('Zu diesem Projekt liegt kein Artikel vor.')}",
+                status_code=303,
+            )
+        try:
+            laeufe.starten(name, "make", lambda job: arbeit.skript_schreiben(job, projekt, style))
+        except ShortsError as exc:
+            return RedirectResponse(f"{ziel}?fehler={_quote(exc.message)}", status_code=303)
+        return RedirectResponse(ziel, status_code=303)
 
     @app.post("/projekt/{name}/skript")
     async def skript_ersetzen(request: Request, name: str):

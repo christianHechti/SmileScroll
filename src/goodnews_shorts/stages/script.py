@@ -287,12 +287,22 @@ def fuer_projekt(projekt, style: Style) -> Script:
     Gemeinsam fuer die Oberflaeche (web/arbeit.py) und die Themensuche.
     """
     artikel = projekt.read_article()
-    skript = generate(artikel, style, on_cost=projekt.add_cost)
+    try:
+        skript = generate(artikel, style, on_cost=projekt.add_cost)
+    except Exception as exc:
+        # Festhalten, warum: Sonst steht das Projekt ohne Skript in der
+        # Freigabe, und niemand sieht, was schiefging (16.12.2026). Die
+        # Meldung des Hintergrundlaufs lebt nur im Speicher.
+        zustand = projekt.read_state()
+        zustand.notes["skript_fehler"] = getattr(exc, "message", None) or str(exc)
+        projekt.write_state(zustand)
+        raise
     projekt.write_script(skript)
     write_markdown(skript, projekt.script_md, artikel)
     zustand = projekt.read_state()
     zustand.slug = skript.slug
     zustand.mark("script")
+    zustand.notes.pop("skript_fehler", None)
     projekt.write_state(zustand)
     # Gleich mitpruefen: Wer das Skript freigibt, soll die Befunde daneben sehen.
     from . import fakten

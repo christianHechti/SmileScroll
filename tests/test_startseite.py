@@ -26,6 +26,8 @@ def test_gruppe_folgt_dem_naechsten_schritt(style, tmp_path):
         return _gruppe(_projekt(ausgabe, slug, **kw).read_state(), fehlen)
 
     assert gruppe("a") == "freigabe"
+    # Ohne Skript gibt es nichts freizugeben.
+    assert _gruppe(_projekt(ausgabe, "f").read_state(), 0, hat_skript=False) == "ohne_skript"
     assert gruppe("b", fehlen=3, frei=True) == "bilder"
     assert gruppe("c", frei=True, stufen=["images"]) == "bauen"
     assert gruppe("d", frei=True, stufen=["images", "voice", "render"]) == "hochladen"
@@ -33,11 +35,11 @@ def test_gruppe_folgt_dem_naechsten_schritt(style, tmp_path):
     assert gruppe("e", frei=True, stufen=["render"], live=["youtube"]) == "archiv"
 
 
-def test_startseite_zeigt_offenes_und_verweist_aufs_archiv(style, tmp_path):
+def test_startseite_zeigt_offenes_und_verweist_aufs_archiv(style, script, tmp_path):
     object.__setattr__(style, "root", tmp_path)
     ausgabe = tmp_path / "output"
     ausgabe.mkdir()
-    _projekt(ausgabe, "wartet-auf-freigabe")
+    _projekt(ausgabe, "wartet-auf-freigabe", stufen=["script"]).write_script(script)
     _projekt(ausgabe, "schon-draussen", frei=True, stufen=["render"], live=["youtube"])
 
     client = TestClient(erstelle_app(style), follow_redirects=False)
@@ -152,3 +154,78 @@ def test_einstellungen_haben_eigene_seite(style, tmp_path, monkeypatch):
     antwort = client.post("/einstellungen", data={"engine": "klon"})
     assert antwort.headers["location"] == "/einstellungen"
     assert gesetzt
+
+
+# ------------------------------------------------ Ohne Skript (16.12.2026)
+
+
+def test_projekt_ohne_skript_steht_nicht_in_der_freigabe(style, article, tmp_path):
+    """Gescheiterte Stufe 2: eigener Abschnitt mit Artikeltitel, Grund und
+    Knopf -- nicht mehr ein leerer Eintrag unter "Freigeben"."""
+    ausgabe = _heute(style, tmp_path)
+    p = _projekt(ausgabe, "gescheitert", stufen=["extract"])
+    p.write_article(article)
+    z = p.read_state()
+    z.notes["skript_fehler"] = "Sprachmodell nicht erreichbar."
+    p.write_state(z)
+
+    start = TestClient(erstelle_app(style)).get("/").text
+
+    assert 'id="freigeben"' not in start
+    abschnitt = start.split('id="ohne-skript"')[1].split("</section>")[0]
+    assert article.title in abschnitt
+    assert "Sprachmodell nicht erreichbar." in abschnitt
+    assert f"/projekt/{p.path.name}/skript/schreiben" in abschnitt
+    assert "1 ohne Skript" in start
+
+    seite = TestClient(erstelle_app(style)).get(f"/projekt/{p.path.name}").text
+    assert "Noch kein Skript." in seite and "Sprachmodell nicht erreichbar." in seite
+
+
+def test_skript_neu_schreiben_startet_stufe_zwei(style, article, script, tmp_path, monkeypatch):
+    from goodnews_shorts.stages import fakten
+    from goodnews_shorts.stages import script as s_script
+
+    ausgabe = _heute(style, tmp_path)
+    p = _projekt(ausgabe, "nochmal", stufen=["extract"])
+    p.write_article(article)
+    z = p.read_state()
+    z.notes["skript_fehler"] = "Zeitueberschreitung"
+    p.write_state(z)
+    monkeypatch.setattr(s_script, "generate", lambda *a, **kw: script)
+    monkeypatch.setattr(fakten, "fuer_projekt", lambda *a, **kw: None)
+    app = erstelle_app(style)
+    client = TestClient(app, follow_redirects=False)
+
+    antwort = client.post(
+        f"/projekt/{p.path.name}/skript/schreiben", data={"zurueck": "/#ohne-skript"}
+    )
+
+    assert antwort.headers["location"] == "/#ohne-skript"
+    import time
+
+    for _ in range(100):
+        if p.read_state().done("script"):
+            break
+        time.sleep(0.05)
+    zustand = p.read_state()
+    assert zustand.done("script") and "skript_fehler" not in zustand.notes
+    assert 'id="ohne-skript"' not in client.get("/").text
+
+
+def test_gescheitertes_skript_vermerkt_den_grund(style, article, tmp_path, monkeypatch):
+    import pytest
+
+    from goodnews_shorts.errors import ShortsError
+    from goodnews_shorts.stages import script as s_script
+
+    p = _projekt(tmp_path, "grund", stufen=["extract"])
+    p.write_article(article)
+
+    def scheitert(*a, **kw):
+        raise ShortsError("Sprachmodell antwortet nicht.")
+
+    monkeypatch.setattr(s_script, "generate", scheitert)
+    with pytest.raises(ShortsError):
+        s_script.fuer_projekt(p, style)
+    assert p.read_state().notes["skript_fehler"] == "Sprachmodell antwortet nicht."
