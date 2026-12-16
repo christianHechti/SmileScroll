@@ -193,8 +193,10 @@ def upload_kandidaten(
             and not zustand.live_auf(pl)
             and not _kuerzlich_gescheitert(zustand, pl, jetzt, cfg.wiederholen_h)
         ]
+        if "youtube" in offen and nicht_auf_youtube(p, zustand, style):
+            offen.remove("youtube")
         if "tiktok" in offen:
-            ab = tiktok_entwurf_ab(zustand, style)
+            ab = tiktok_entwurf_ab(zustand, style, p)
             if ab is not None and (ab is WARTET or ab > jetzt):
                 offen.remove("tiktok")
         if offen:
@@ -227,7 +229,23 @@ class _Wartet:
 WARTET = _Wartet()
 
 
-def tiktok_entwurf_ab(zustand, style: Style) -> datetime | _Wartet | None:
+def nicht_auf_youtube(projekt: Project, zustand, style: Style) -> bool:
+    """Ein Rueckblick, der nur auf TikTok gehoert.
+
+    Seit 11.12.2026 geht auf YouTube nur noch ein Rueckblick je Woche
+    (``upload.youtube_rueckblick_tage``): Bei dreien je Woche mit gleichem
+    Titel fielen sie dort von 1.456 auf 5 bis 58 Aufrufe (projektstand,
+    Abschnitt 52). Auf TikTok laufen sie normal und bringen Follower.
+    """
+    tage = style.upload.youtube_rueckblick_tage
+    if not tage or not ist_rueckblick(zustand):
+        return False
+    return TAGE[_angelegt(projekt, zustand).weekday()] not in tage
+
+
+def tiktok_entwurf_ab(
+    zustand, style: Style, projekt: Project | None = None
+) -> datetime | _Wartet | None:
     """Ab wann der TikTok-Entwurf hochgehen soll.
 
     Am Tag des YouTube-Termins zur Uhrzeit ``tiktok_entwurf_uhrzeit`` --
@@ -238,6 +256,9 @@ def tiktok_entwurf_ab(zustand, style: Style) -> datetime | _Wartet | None:
     """
     uhrzeit = style.upload.tiktok_entwurf_uhrzeit
     if not uhrzeit or "youtube" not in style.upload.plattformen:
+        return None
+    if projekt is not None and nicht_auf_youtube(projekt, zustand, style):
+        # Kein YouTube-Termin, auf den er warten koennte.
         return None
     yt = zustand.veroeffentlicht.get("youtube")
     if not yt or not (yt.live or yt.video_id):

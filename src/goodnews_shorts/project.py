@@ -7,8 +7,10 @@ Damit kostet ein Fehlschlag in Stufe 5 nicht die Stufen 1--4 erneut.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import threading
 import unicodedata
 from datetime import date, datetime
 from pathlib import Path
@@ -365,9 +367,14 @@ class Project:
 
     def _write_model(self, path: Path, model: BaseModel) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
+        # Erst daneben schreiben, dann umbenennen: Die Oberflaeche liest
+        # state.json, waehrend ein Hintergrundlauf sie schreibt -- mit
+        # write_text sah sie dabei eine halbe Datei (16.12.2026, im Test).
+        zwischen = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}")
+        zwischen.write_text(
             model.model_dump_json(indent=2, exclude_none=False) + "\n", encoding="utf-8"
         )
+        os.replace(zwischen, path)
         return path
 
     def _read_model(self, path: Path, cls: type[T]) -> T:

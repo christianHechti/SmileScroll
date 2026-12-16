@@ -111,7 +111,9 @@ def _graph(style, tmp_path, monkeypatch, *, mit_musik: bool) -> str:
 
 def test_geraeusch_sitzt_auf_jedem_wischer(style, tmp_path, monkeypatch):
     style.render.uebergang = "wisch"
-    style.audio.wisch_sound = "assets/wisch.wav"
+    wisch = tmp_path / "wisch.wav"  # eigene Datei: das oeffentliche Repo hat keine
+    wisch.write_bytes(b"RIFF")
+    style.audio.wisch_sound = str(wisch)
     tl = _timeline(style)
     zeiten = wischzeiten(_clips_aus(tl, style))
 
@@ -131,7 +133,9 @@ def test_geraeusch_wird_nicht_vom_ducking_abgesenkt(style, tmp_path, monkeypatch
     """0,2 s Rauschen sollen die Musik nicht wegdruecken -- sonst atmet das
     Bett bei jedem Schnitt hoerbar."""
     style.render.uebergang = "wisch"
-    style.audio.wisch_sound = "assets/wisch.wav"
+    wisch = tmp_path / "wisch.wav"  # eigene Datei: das oeffentliche Repo hat keine
+    wisch.write_bytes(b"RIFF")
+    style.audio.wisch_sound = str(wisch)
     style.audio.ducking = True
 
     graph = _graph(style, tmp_path, monkeypatch, mit_musik=True)

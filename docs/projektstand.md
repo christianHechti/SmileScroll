@@ -2158,8 +2158,13 @@ Kanals über die Data API (Aufrufe, Likes, Kommentare, Länge) und je Video
 Ø Wiedergabe, Ø gesehen, Abonnenten aus der Analytics-API, ordnet sie über
 die `video_id` den Projekten und ihrer Prompt-Fassung zu, speichert eine
 Momentaufnahme unter `output/zahlen/` und zeigt den Median je Fassung (nur
-Kurzvideos, mindestens zwei Tage online). Gegen die echte API noch nicht
-gelaufen — erst nach dem Neu-Verbinden prüfbar. „Angesehen statt
+Kurzvideos, mindestens zwei Tage online). Nach dem Neu-Verbinden am 11.12.
+gegen die echte API gelaufen: 98 öffentliche Videos, alle Kennzahlen kommen,
+auch `engagedViews`. Erster Stand: ohne Fassungsangabe (bis Anfang November)
+64 Kurzvideos, Median 176 Aufrufe; v21 21 Kurzvideos, Median 43. Die Videos
+mit mehr als 200 Aufrufen sind im Median 31 s lang, die unter 50 nur 20 s —
+das fällt aber mit der Zeit zusammen (die langen sind die alten) und ist
+damit kein Beleg für längere Videos. „Angesehen statt
 weggewischt" gibt es per API nicht, das bleibt Studio.
 
 **Feste Beobachtung:** Aufgabe „SmileScroll: Zahlen beobachten" in der
@@ -2218,3 +2223,110 @@ fiel mangels Kurzvideos aus.
 einem Video draußen (Wolbachia, 3 Aufrufe). Vor der nächsten Prompt-Änderung
 vier bis fünf v23-Videos abwarten, sonst lassen sich die Fassungen nicht
 mehr trennen.
+
+## 53. Prompt v24 „Der rote Faden", ein YouTube-Rückblick je Woche, sw-coder-low (11.12.2026)
+
+**Anlass:** Christian fand die Texte in den Videos „oft zu unübersichtlich"
+und wollte im Prompt verankert haben, dass jedes Video eine durchgehende
+Geschichte erzählt. Die v23-Skripte vom 02.12. zeigen, woran es lag: sie
+springen von Zahl zu Zahl (Lenacapavir: 28.000 Dollar, Sambia, zwei
+Spritzen, 5.000 Frauen, 2028, Stigma), schreiben Stichworte statt Sätze
+(„280.000 Bäume. 40 Jahre.") und setzen auf die Tafel eine andere Zahl als
+in den Hook. Getrieben war das von drei v20–v23-Regeln: jedes Segment eine
+*neue Tatsache*, Zahlen auf Segmente verteilen, die Tafel ergänzt den Hook.
+
+**v24** (Systemprompt und Handbetrieb gleich): neuer Abschnitt „Der rote
+Faden" vor dem Spannungsbogen. Ein Nacherzähl-Satz zuerst (wer, wo, was,
+gegen welchen Gegner); eine Frage, eine Hauptfigur mit durchgehend gleichem
+Namen, eine Hauptzahl (gern Vorher/Nachher) und höchstens zwei Zahlen dazu,
+nie zwei in einem Satz; jeder Satz hängt am vorigen; ganze Sätze. „Neue
+Tatsache" wird zu „einen Schritt weiter". Die Tafel nennt nur die Hauptzahl.
+Neue Prüfregel 19 (Handbetrieb 20).
+
+**Probe an drei Artikeln** — Tschadsee mit sw-coder-low, vorher/nachher:
+
+| v23 | v24 |
+|---|---|
+| Lake Chad: 90 Prozent weniger, dann mehr als verdoppeltes Volumen. | Der Tschadsee war fast weg – jetzt wächst er wieder. |
+| Jahrelang war er das weltweite Symbol der Klimakrise. | 90 Prozent seiner Fläche fehlten bis in die Neunziger. |
+| Doch seit 2000 stieg der Regen im Sahel an. | Dann gab es in der Sahel wieder mehr Regen. |
+| Heute: 8300 Quadratkilometer. | In 25 Jahren: verdoppelt. |
+| 30 Millionen Menschen in sechs Ländern trinken aus ihm. | Seitdem haben 30 Millionen Menschen im Becken Wasser. |
+| Lake Chad, den man abgeschrieben hatte, ist wieder Lebensader. | Der Tschadsee ist heute fast so groß wie Yellowstone. |
+
+Ein Name durch, eine Richtung, ganze Sätze. Bei Lenacapavir wurde der Faden
+klarer (Preis → Lieferung → Wirkung → Studie), aber die Tafel „Studie:
+keine" ist unbrauchbar und der Schluss schwach — vor Freigabe lesen bleibt
+nötig. Wirkung auf die Zahlen noch nicht gemessen.
+
+**sw-coder-medium bricht seit dem 11.12. morgens ab:** Von fünf Skripten der
+nachgeholten Themensuche (noch v23) endeten vier bei 32.000 Tokens im Denken,
+mit v24 alle drei Proben ebenso. Der Prompt ist es also nicht; am 02.12.
+lief derselbe Weg noch. `llm.skript_modell` steht deshalb auf
+**sw-coder-low**, das v24 in normaler Zeit schreibt. Zurück auf medium, wenn
+`shorts llm-test` und ein Probeskript wieder durchgehen.
+
+**Rückblicke** (Christian: „minimieren", auf TikTok bringen sie aber
+Follower): neu `upload.youtube_rueckblick_tage: ["So"]`. Auf YouTube geht nur
+noch der Rückblick, der sonntags angelegt wurde; die von Di und Do gehen nur
+als TikTok-Entwurf raus, ohne auf einen YouTube-Termin zu warten
+(`autopilot.nicht_auf_youtube`). Der Titel ist noch immer derselbe — falls
+der Sonntags-Rückblick weiter einbricht, ist das der nächste Hebel.
+
+**Nachtrag 11.12.: Woran die Abbrüche liegen.** Nicht am Server — Christian
+hatte recht, alle Modelle laufen dort. `costs.jsonl` zeigt den Verbrauch je
+Skript: sw-gemma (bis 22.11.) 650–970 Tokens, sw-coder-medium seit 25.11.
+14.500–27.900, also schon immer knapp unter der Grenze von 32.000. Am 11.12.
+lagen die Artikel länger (bis 2.206 Wörter), und mehrere Läufe dachten bis
+zur Grenze — medium wie low. Mit 60.000 Tokens schrieb medium den
+Ruanda-Artikel, beim Tiger-Artikel dachte es auch bis 60.000 ohne Ende:
+Einzelne Läufe kommen aus dem Denken nicht heraus. Derselbe Artikel ging
+beim nächsten Anlauf jedes Mal durch. Deshalb ist eine abgeschnittene
+Antwort jetzt `AbgeschnittenError` und wird wie eine leere Antwort bis zu
+dreimal neu versucht. Die Grenze bleibt 32.000 (jeder Fehlversuch kostet
+sonst noch länger). Zurück auf medium ist damit wieder möglich.
+
+**Nachtrag 11.12.: sw-coder-xhigh.** Christian: hinter den sw-coder-Modellen
+steckt Qwen4; eine Stufe „high" gibt es für unseren Schlüssel nicht
+(„not available for this API key"). Verglichen an Tschadsee, Tiger und
+HIV-Spritze, alle v24:
+
+| Weg | fertig | Tokens je Anlauf | Zeit je Anlauf |
+|---|---|---|---|
+| medium + `reasoning_effort: high`, Grenze 32.000 | 1 von 3 | 22.600, sonst dreimal 32.000 | 2–3 min |
+| xhigh, Grenze 100.000 | 3 von 3 | 34.000–100.000 | 3–8 min |
+
+Die xhigh-Skripte waren die klarsten; bei der HIV-Spritze passten Tafel
+(„40 statt 28.000") und erster Satz erstmals zusammen. Auf Christians
+Wunsch Stufe 2 seitdem mit **sw-coder-xhigh**, 100.000 Tokens, 900 s
+Zeitgrenze; die zwölf nicht freigegebenen Skripte neu geschrieben, die
+Fassung davor je Projekt unter `alt-vor-xhigh/`.
+
+## 54. Projekte ohne Skript nicht mehr unter „Freigeben" (16.12.2026)
+
+**Befund.** Auf „Heute" standen unter „Skript lesen und freigeben" Einträge
+mit blossem Ordnernamen und nichts zum Freigeben. Ursache: Die Startseite
+ordnete jedes nicht freigegebene Projekt dort ein, auch wenn Stufe 2 nie ein
+Skript abgelegt hatte. Das passiert, wenn die Themensuche einen Artikel
+holt, das Projekt anlegt und das Skript dann scheitert (Sprachmodell nicht
+erreichbar, Zeitüberschreitung, drei Fehlversuche) — das Projekt bleibt
+absichtlich liegen —, oder wenn der Dienst während der gut drei Minuten
+Skriptschreiben neu startet. Den Grund sah man nirgends: Er stand nur in der
+Meldung des Hintergrundlaufs, die im Speicher lebt. Und der im Code
+versprochene „zweite Versuch auf der Projektseite" hatte keinen Knopf.
+
+**Jetzt.**
+- Eigene Gruppe `ohne_skript` (`web/app.py::_gruppe`), auf „Heute" als
+  Abschnitt „Skript fehlt" mit Artikeltitel, Grund, Knopf „Neu schreiben"
+  und Papierkorb.
+- `stages/script.py::fuer_projekt` vermerkt den Grund in
+  `notes["skript_fehler"]` und löscht ihn beim Erfolg.
+- Neue Route `POST /projekt/{name}/skript/schreiben`; die Projektseite zeigt
+  ohne Skript einen Hinweis mit demselben Knopf.
+- `Project._write_model` schreibt jetzt erst in eine Zwischendatei und
+  benennt dann um. Vorher konnte die Oberfläche eine halb geschriebene
+  `state.json` lesen, während ein Hintergrundlauf schrieb (im Test
+  aufgefallen).
+
+Vorhandene leere Projekte landen von selbst im neuen Abschnitt; einen Grund
+zeigen sie nicht, weil er damals nicht vermerkt wurde.

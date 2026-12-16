@@ -529,12 +529,23 @@ class UploadCfg(BaseModel):
     # Platz je Tag und gehen zusaetzlich zu den Kurzvideos hoch, statt einem
     # den Tag wegzunehmen. Leer: ein gemeinsamer Platz je Tag.
     youtube_rueckblick_uhrzeit: str = ""
+    # An welchen Wochentagen (Mo bis So) angelegte Rueckblicke auch auf YouTube
+    # gehen. Die uebrigen gehen nur als TikTok-Entwurf raus. Leer: alle.
+    youtube_rueckblick_tage: list[str] = []
     # Wie viele noch nicht gepostete TikTok-Entwuerfe je 24 Stunden der
     # Autopilot hochlaedt. TikTok selbst nimmt hoechstens fuenf an.
     tiktok_entwuerfe_je_tag: int = 5
     # Uhrzeit HH:MM: Der Autopilot schickt den TikTok-Entwurf erst am Tag des
     # YouTube-Termins ab dieser Uhrzeit. Leer: gleich nach dem Vormerken.
     tiktok_entwurf_uhrzeit: str = ""
+
+    @field_validator("youtube_rueckblick_tage")
+    @classmethod
+    def _rueckblick_tage(cls, v: list[str]) -> list[str]:
+        for tag in v:
+            if tag not in _TAGE:
+                raise ValueError(f"{tag!r}: erwartet einen Tag aus {_TAGE}")
+        return v
 
     @field_validator(
         "youtube_planen_uhrzeit", "youtube_rueckblick_uhrzeit", "tiktok_entwurf_uhrzeit"

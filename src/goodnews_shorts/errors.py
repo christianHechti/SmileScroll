@@ -26,6 +26,16 @@ class UngueltigeAntwortError(ShortsError):
     """
 
 
+class AbgeschnittenError(UngueltigeAntwortError):
+    """Das Modell hat bis zur Token-Grenze gedacht und nichts ausgegeben.
+
+    Gemessen am 11.12.2026: sw-coder-medium und -low brauchen fuer ein Skript
+    14.000 bis 29.000 Tokens, einzelne Laeufe denken endlos (Tiger-Artikel:
+    auch bei 60.000 noch kein Ende). Derselbe Artikel geht beim naechsten
+    Anlauf meist durch -- darum wie eine unbrauchbare Antwort behandeln.
+    """
+
+
 class ExtractionError(ShortsError):
     """Stufe 1: Artikel nicht erreichbar oder nicht verwertbar."""
 

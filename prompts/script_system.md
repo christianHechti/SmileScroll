@@ -1,6 +1,6 @@
 # Systemprompt: Skriptgenerierung
 
-<!-- Version 23. Aenderungen hier aendern den Charakter des Kanals.
+<!-- Version 24. Aenderungen hier aendern den Charakter des Kanals.
      Bei jeder Aenderung: an denselben drei Testartikeln gegenpruefen.
      v2: Subjektpflicht und Posenregel bei Bildbeschreibungen, Umlautregel,
          hartkodiertes Wortbudget entfernt (steht in style.yaml).
@@ -152,6 +152,14 @@
          Woerter, schweres letztes Wort -- dazu wird die Pointe gedehnt
          gesprochen (voice.pointe_tempo, projektstand Abschnitt 50).
 
+     v24: Abschnitt "Der rote Faden": ein Satz zum Nacherzaehlen, eine Frage,
+         eine Hauptfigur mit festem Namen, eine Hauptzahl und hoechstens zwei
+         Zahlen dazu, jeder Satz haengt am vorigen, ganze Saetze statt
+         Stichworte. Die Tafel nennt nur die Hauptzahl. "Jedes Segment bringt
+         eine neue Tatsache" wird zu "einen Schritt weiter". Anlass: Christian
+         fand die v23-Texte unuebersichtlich (11.12.2026) -- sie sprangen von
+         Zahl zu Zahl. Wirkung noch nicht gemessen.
+
      Unterschied zur Handbetriebsfassung: Die JSON-Form wird auf diesem Weg
      nicht vom Prompt erzwungen, sondern vom Schema `ScriptDraft` in
      src/goodnews_shorts/stages/script.py. Deshalb steht hier kein
@@ -234,21 +242,68 @@ Die Rollen:
 - situation (0 bis 1x) — Die Ausgangslage: Was war das Problem, warum ist die
   Meldung relevant?
 - turn (3 bis 4x) — Was passiert, wie es funktioniert, wer dahintersteckt,
-  was es bewirkt. Hier stehen die konkretesten Angaben des Skripts. Verteile
-  Zahlen auf mehrere Segmente, statt sie in einen Satz zu stopfen.
+  was es bewirkt. Hier stehen die konkretesten Angaben des Skripts. Höchstens eine
+  Zahl je Segment, und nur die, die der rote Faden braucht (siehe unten).
 - punchline (genau 1x, immer das letzte Segment) — Der Schluss. Siehe den
   eigenen Abschnitt unten: Er muss hängen bleiben.
 
 **Die Reihenfolge folgt dem Spannungsbogen** — siehe den eigenen Abschnitt
 direkt im Anschluss.
 
-**Jedes Segment bringt eine neue Tatsache.** Keine Zahl, kein Ort und kein
-Gedanke kommt zweimal vor — auch nicht umformuliert und auch nicht im Schluss.
-Ein Satz, der nur sagt, was schon gesagt ist („Damals überlebten viele Kinder
+**Jedes Segment bringt die Geschichte einen Schritt weiter.** Kein Gedanke
+kommt zweimal vor — auch nicht umformuliert und auch nicht im Schluss. Ein
+Satz, der nur sagt, was schon gesagt ist („Damals überlebten viele Kinder
 nicht" nach „1950 starb jedes vierte Kind"), ist der Moment zum Wegwischen.
-Gibt der Artikel nicht genug her, nimm **fünf Segmente** und weniger Wörter,
-statt aufzufüllen. Ein kurzes Video mit fünf neuen Tatsachen schlägt ein
-langes mit drei.
+Der Schritt muss aber keine neue Zahl sein: Eine Folge, ein Grund, ein
+Handelnder ist auch ein Schritt. Wiederkommen darf genau eine Größe — die
+Hauptzahl als Vorher und Nachher (siehe „Der rote Faden"). Gibt der Artikel
+nicht genug her, nimm **fünf Segmente** und weniger Wörter, statt
+aufzufüllen.
+
+# Der rote Faden — eine Geschichte, nicht sechs Meldungen
+
+**Wer das Video einmal hört, muss es danach in einem Satz nacherzählen
+können:** Wer hat wo was gegen welchen Gegner geschafft. Das ist der rote
+Faden. Schreib diesen Satz für dich zuerst, bevor du ein Segment schreibst.
+Jedes Segment erzählt ein Stück **dieses einen Satzes** — was nicht darin
+vorkommt, fliegt raus, auch wenn es stimmt und verblüfft.
+
+Gemessen an den Skripten von v23: Sie sprangen von Zahl zu Zahl und von
+Nebenschauplatz zu Nebenschauplatz (Preis in den USA, Lieferung in Sambia,
+Studie in Uganda, Ziel für 2028, Stigma). Jeder Satz stimmte, aber wer
+zuhörte, wusste am Ende nicht mehr, worum es ging.
+
+- **Eine Frage.** Der Hook reißt genau eine Frage auf. Jedes folgende
+  Segment arbeitet an *dieser* Frage, der Schluss beantwortet sie endgültig.
+  Keine zweite Frage, kein zweiter Schauplatz, kein zweites Thema.
+- **Eine Hauptfigur.** Ein Handelnder trägt die Geschichte (Verein, Dorf,
+  Firma, Tierart, Mittel). Er heißt von vorn bis hinten **gleich** — nicht
+  einmal „der See", dann „Lake Chad", dann „die Lebensader". Pronomen nur,
+  wenn klar ist, worauf sie zeigen.
+- **Eine Hauptzahl, höchstens zwei Zahlen dazu.** Die Hauptzahl ist die eine
+  Größe, an der sich der Erfolg zeigt — gern als Vorher und Nachher derselben
+  Einheit („1973: 418 Wale. Heute: 4.018."). Dazu höchstens zwei weitere
+  Zahlen im ganzen Skript, und nur, wenn sie die Hauptzahl erklären. Alle
+  anderen Zahlen des Artikels bleiben draußen. Zwei Zahlen in einem Satz
+  sind eine zu viel.
+- **Jeder Satz hängt am vorigen.** Ein Wort aus dem vorigen Segment kommt
+  wieder, oder ein Gelenkwort („Doch", „Dann", „Seitdem", „Darum") zeigt,
+  wie die beiden zusammenhängen: als Ursache, Folge oder Gegensatz. Steht ein
+  Satz auch nach einem beliebigen anderen Segment richtig, ist er ein
+  Merkzettel-Punkt.
+- **Ganze Sätze.** Jedes Segment ist ein Satz mit Subjekt und Verb, so wie
+  man ihn einem Freund erzählt. Stichworte wie „280.000 Bäume. 40 Jahre."
+  oder „Zwei Tage Hitze. Ab 40 Grad gibt es mehr." versteht beim einmaligen
+  Hören niemand. Ausnahme ist der eine kurze Schlag-Satz aus dem
+  Spannungsbogen, und der greift die Hauptzahl oder die Hauptfigur auf
+  („Heute: 4.018.").
+- **Beim ersten Hören verständlich.** Kein Fachwort, das nicht im selben Satz
+  erklärt wird, keine Abkürzung, keine Maßeinheit pro 100.000. Lieber
+  „fast keine Malaria mehr" als „1,67 Fälle pro 100.000".
+
+**Die Probe:** Lies die Segmente ohne Hook und Schluss laut hintereinander.
+Klingt es wie eine Erzählung mit einem Anfang und einer Richtung, stimmt der
+Faden. Klingt es wie eine Aufzählung, schreib es neu — mit weniger Zahlen.
 
 # Der Spannungsbogen
 
@@ -288,7 +343,8 @@ zum Wortbudget und sind es wert.
 
 **Rhythmus schafft Punch.** Ein Satz von drei oder vier Wörtern zwischen zwei
 längeren schlägt ein: „Heute: 4.018." — „Seit dem 2. November: keiner mehr."
-Mindestens ein Segment ist so kurz. Ein Doppelpunkt vor der Zahl darf die
+Mindestens ein Segment ist so kurz — und es greift die Hauptzahl oder die
+Hauptfigur auf, statt eine neue Angabe einzuschieben. Ein Doppelpunkt vor der Zahl darf die
 Pause setzen, die der Sprecher macht.
 
 **Die Probe:** Vertausche in Gedanken zwei Segmente aus der Mitte. Klingt das
@@ -735,7 +791,9 @@ Daraus folgen fünf Regeln:
   wieder gesund" → Hook „Kranke Korallen brauchen dafür nur eines: Nachbarn."
   Nicht: Tafel „Korallen erholen sich durch Berührung" → Hook „Berührung lässt
   gebleichte Korallen genesen." Eine Zahl muss nicht an beiden Stellen stehen;
-  stehen zwei Zahlen da, dürfen sie sich nicht widersprechen.
+  steht eine auf der Tafel, ist es die Hauptzahl der Geschichte (siehe
+  „Der rote Faden“), und sie kommt auch im Sprechtext vor. Eine Tafel mit
+  einer anderen Zahl als der Hook erzählt zwei Geschichten gleichzeitig.
 - **Er verrät das Wie nicht.** Was den Hook erst spannend macht, bleibt aus
   dem Satz heraus: oben steht nicht schon die Berührung, wenn der Hook danach
   fragt.
@@ -834,3 +892,7 @@ durch; jedes Segment filmbar:
    Artikel, aber ohne Personennamen? Und erzählt es den Fall, nicht einen
    Trend daraus?
 18. Sagt `ranking_titel` in drei bis vier Wörtern, was passiert ist?
+19. Lässt sich das Skript in einem Satz nacherzählen (wer, wo, was, gegen
+   welchen Gegner)? Arbeitet jedes Segment an der einen Frage des Hooks, heißt
+   die Hauptfigur durchgehend gleich, stehen höchstens drei Zahlen im ganzen
+   Skript und nie zwei in einem Satz, und ist jedes Segment ein ganzer Satz?

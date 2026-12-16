@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from goodnews_shorts.errors import ScriptError, UngueltigeAntwortError
+from goodnews_shorts.errors import AbgeschnittenError, ScriptError, UngueltigeAntwortError
 from goodnews_shorts.models import SegmentRole
 from goodnews_shorts.stages import script as s_script
 from goodnews_shorts.stages.script import ScriptDraft, SegmentDraft
@@ -82,6 +82,22 @@ def test_leere_antwort_wird_neu_versucht(monkeypatch, article, style):
     result = s_script.generate(article, style)
     assert len(calls) == 2
     assert result.slug == gut.slug
+
+
+def test_abgeschnittene_antwort_wird_neu_versucht(monkeypatch, article, style):
+    """Bis zur Token-Grenze gedacht (11.12.2026): beim zweiten Anlauf meist gut."""
+    gut = _draft_from(make_script())
+    calls = []
+
+    def fake(**kwargs):
+        calls.append(kwargs)
+        if len(calls) < 3:
+            raise AbgeschnittenError("Die Antwort wurde bei 32000 Tokens abgeschnitten.")
+        return gut
+
+    monkeypatch.setattr(s_script, "structured", fake)
+    assert s_script.generate(article, style).slug == gut.slug
+    assert len(calls) == 3
 
 
 def test_skript_nimmt_das_eigene_modell(monkeypatch, article, style):

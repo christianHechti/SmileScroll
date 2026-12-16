@@ -57,6 +57,9 @@ def an(style):
     style.upload.youtube_planen_uhrzeit = "17:00"
     # TikTok gleich mit -- die Kopplung an den YouTube-Tag prueft ihr eigener Test.
     style.upload.tiktok_entwurf_uhrzeit = ""
+    # Rueckblicke an jedem Tag auf YouTube -- die Beschraenkung auf Sonntag
+    # prueft ihr eigener Test.
+    style.upload.youtube_rueckblick_tage = []
     return style
 
 
@@ -617,3 +620,30 @@ def test_geloeschten_entwurf_neu_schicken(an, tmp_path, monkeypatch):
     client.post(f"/projekt/{p.path.name}/tiktok/neu")
     assert p.read_state().live_auf("tiktok")
     assert geschickt == [1]
+
+
+def test_rueckblick_nur_sonntags_auf_youtube(an, tmp_path):
+    """Seit 11.12.2026: ein Rueckblick je Woche auf YouTube, alle auf TikTok."""
+    an.upload.youtube_rueckblick_tage = ["So"]
+    an.upload.tiktok_entwurf_uhrzeit = "08:00"
+    flag = {a.AUTO_RUECKBLICK: True, "rueckblick": {"teile": []}}
+    dienstag = _fertig(tmp_path, "rueckblick-di", angelegt=date(2026, 12, 8), **flag)
+    sonntag = _fertig(tmp_path, "rueckblick-so", angelegt=date(2026, 12, 6), **flag)
+    kurz = _fertig(tmp_path, "kurzvideo", angelegt=date(2026, 12, 8))
+    jetzt = datetime(2026, 12, 9, 12)
+    offen = {p.path.name: pl for p, pl in a.upload_kandidaten(tmp_path, an, jetzt)}
+    # Dienstag: kein YouTube, und TikTok wartet nicht auf einen Termin.
+    assert offen[dienstag.path.name] == ["tiktok"]
+    assert offen[sonntag.path.name] == ["youtube"]
+    assert offen[kurz.path.name] == ["youtube"]
+
+    an.upload.youtube_rueckblick_tage = []
+    offen = {p.path.name: pl for p, pl in a.upload_kandidaten(tmp_path, an, jetzt)}
+    assert offen[dienstag.path.name] == ["youtube"]
+
+
+def test_rueckblick_tage_werden_geprueft():
+    from goodnews_shorts.config import UploadCfg
+
+    with pytest.raises(ValueError):
+        UploadCfg(youtube_rueckblick_tage=["Sonntag"])

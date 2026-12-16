@@ -25,7 +25,7 @@ hält das jetzt fest.
 ## Befehle
 
 ```bash
-uv run pytest                  # 478 Tests, muss grün sein
+uv run pytest                  # 484 Tests, muss grün sein
 uv run ruff check src/ tests/
 uv run shorts web              # Oberfläche auf http://127.0.0.1:8765 (läuft als Dienst, s. u.)
 uv run shorts list
@@ -51,11 +51,13 @@ Literal im Code, das den Kanal betrifft, ist ein Fehler.
 
 - **Stufe 2 läuft über den eigenen vLLM-Server**, nicht über die Claude-API
   (`llm.anbieter: openai`, `basis_url` in `style.yaml`, Schlüssel `LLM_API_KEY`
-  in `.env`). Seit 09.11.2026 eingebaut. **Skripte schreibt seit 23.11.2026
-  `sw-coder-medium`** (`llm.skript_modell`, gut 3 Minuten je Skript, erzählt
-  mit Spannungsbogen; Prompt v22), Faktenprüfung und Themensuche bleiben bei
-  `sw-gemma` (`llm.model`). `sw-coder-xhigh` kommt mit dem langen Prompt nicht
-  aus dem Denken heraus. Skript vor Freigabe weiter lesen (`docs/projektstand.md`,
+  in `.env`). Seit 09.11.2026 eingebaut. **Skripte schreibt seit 11.12.2026
+  `sw-coder-xhigh`** (Qwen4; `llm.skript_modell`, `skript_max_tokens: 100000`,
+  `timeout_s: 900` — 34.000 bis 100.000 Tokens Denken, 3 bis 8 Minuten je
+  Anlauf; mit 32.000 kam es nie aus dem Denken heraus. Läuft es bis zur
+  Grenze, versucht Stufe 2 es neu. Abschnitt 53; Prompt v24 „Der rote
+  Faden“), Faktenprüfung und Themensuche bleiben bei `sw-gemma`
+  (`llm.model`). Skript vor Freigabe weiter lesen (`docs/projektstand.md`,
   Abschnitte 27 und 44).
   Prüfen mit `shorts llm-test`.
 - **Der Autopilot** (seit 11.11.2026, `autopilot.py`, `autopilot` in

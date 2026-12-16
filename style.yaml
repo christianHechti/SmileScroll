@@ -327,7 +327,7 @@ audio:
   # Das Wischgeraeusch auf jedem Bildwechsel. Erzeugt, nicht eingekauft:
   # gefiltertes Rauschen mit Frequenzfahrt, 0,22 s. Damit keine Lizenzfrage.
   # Leer laesst die Schnitte stumm.
-  wisch_sound: assets/wisch.wav
+  wisch_sound: ""  # Wischgeraeusch nicht im oeffentlichen Repo
   # Gemessen an einer Mischung aus Stimme und eingepegelter Musik: Wie stark
   # hebt der Wischton den Effektivwert im 200-ms-Fenster um den Schnitt an?
   #
@@ -555,9 +555,16 @@ llm:
   # sw-coder-medium denkt rund 17.000 Tokens, gut 3 Minuten je Skript, und
   # erzaehlt mit Spannungsbogen statt Faktenliste (23.11.2026, projektstand
   # Abschnitt 44). sw-coder-xhigh brach bei 32.000 Tokens noch im Denken ab.
-  skript_modell: sw-coder-medium
-  skript_max_tokens: 32000
-  timeout_s: 600
+  # Seit 11.12.2026 sw-coder-xhigh mit 100.000 Tokens (Christian). Im Test
+  # wurden alle drei Probeskripte fertig, 34.000 bis 100.000 Tokens, 3 bis 8
+  # Minuten je Anlauf, und waren die klarsten. Mit 32.000 kam xhigh nie aus
+  # dem Denken heraus. Abgeschnittene Antworten werden bis zu dreimal neu
+  # versucht (AbgeschnittenError). Ausweiche: sw-coder-medium mit 32.000
+  # (14.000 bis 29.000 Tokens, rund 3 Minuten). projektstand Abschnitt 53.
+  skript_modell: sw-coder-xhigh
+  skript_max_tokens: 100000
+  # Gilt fuer jede Anfrage; xhigh brauchte bis 477 s fuer einen Anlauf.
+  timeout_s: 900
 
 # Direktes Veroeffentlichen aus der Oberflaeche. Zugangsdaten stehen in .env,
 # Einrichtung in docs/veroeffentlichen.md.
@@ -588,6 +595,11 @@ upload:
   # Christian: drei Rueckblicke je Woche). 19 Uhr: zwei Stunden nach dem
   # Kurzvideo, noch im Fenster 16-21 Uhr. Leer: ein gemeinsamer Platz je Tag.
   youtube_rueckblick_uhrzeit: "19:00"
+  # Auf YouTube nur der Rueckblick vom Sonntag (seit 11.12.2026, Christian:
+  # "Rueckblicke minimieren"). Bei dreien je Woche mit gleichem Titel fielen
+  # sie dort auf 5 bis 58 Aufrufe (projektstand Abschnitt 52). Die anderen
+  # gehen nur als TikTok-Entwurf raus -- dort laufen sie normal. Leer: alle.
+  youtube_rueckblick_tage: ["So"]
   # Hoechstens so viele noch nicht gepostete TikTok-Entwuerfe je 24 Stunden.
   # TikTok nimmt nicht mehr als fuenf an: Am 18.11.2026 gingen fuenf durch,
   # der sechste scheiterte mit spam_risk_too_many_pending_share. Wer einen

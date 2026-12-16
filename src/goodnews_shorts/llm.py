@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from .errors import ConfigError, ShortsError, UngueltigeAntwortError
+from .errors import AbgeschnittenError, ConfigError, ShortsError, UngueltigeAntwortError
 from .log import get
 from .models import CostEntry
 
@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from .config import LlmCfg
 
 log = get(__name__)
-
 
 
 # USD je 1 Mio. Tokens (Eingabe, Ausgabe). Stand Juli 2026.
@@ -128,9 +127,7 @@ def openai_modelle(cfg: LlmCfg) -> list[str]:
     except httpx.HTTPError as exc:
         raise ShortsError(f"Keine Verbindung zu {cfg.basis_url}: {exc}") from exc
     if antwort.status_code != 200:
-        raise ShortsError(
-            f"{url} hat mit {antwort.status_code} geantwortet: {antwort.text[:200]}"
-        )
+        raise ShortsError(f"{url} hat mit {antwort.status_code} geantwortet: {antwort.text[:200]}")
     return [m.get("id", "") for m in antwort.json().get("data", [])]
 
 
@@ -160,8 +157,14 @@ def structured[T: BaseModel](
     """
     if cfg is not None and cfg.anbieter == "openai":
         return _structured_openai(
-            schema=schema, system=system, user=user, model=model,
-            max_tokens=max_tokens, stage=stage, on_cost=on_cost, cfg=cfg,
+            schema=schema,
+            system=system,
+            user=user,
+            model=model,
+            max_tokens=max_tokens,
+            stage=stage,
+            on_cost=on_cost,
+            cfg=cfg,
         )
 
     import anthropic
@@ -214,7 +217,7 @@ def structured[T: BaseModel](
             hint="Bei einem Nachrichtenthema meist ein Fehlalarm. Andere Quelle probieren.",
         )
     if response.stop_reason == "max_tokens":
-        raise ShortsError(
+        raise AbgeschnittenError(
             f"Die Antwort wurde bei {max_tokens} Tokens abgeschnitten.",
             hint="llm.max_tokens in style.yaml erhoehen.",
         )
@@ -303,7 +306,7 @@ def _structured_openai[T: BaseModel](
             hint="Bei einem Nachrichtenthema meist ein Fehlalarm. Andere Quelle probieren.",
         )
     if wahl.get("finish_reason") == "length":
-        raise ShortsError(
+        raise AbgeschnittenError(
             f"Die Antwort wurde bei {max_tokens} Tokens abgeschnitten.",
             hint="llm.max_tokens in style.yaml erhoehen.",
         )

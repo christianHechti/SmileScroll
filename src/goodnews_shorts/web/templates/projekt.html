@@ -93,6 +93,16 @@
 </div>
 {% endif %}
 
+{% if not skript and not ist_rueckblick and artikel and not (job and job.status == "laeuft") %}
+<div class="meldung fehler">
+  <p><strong>Noch kein Skript.</strong> Der Artikel ist geholt, das Skript aber
+    gescheitert oder unterbrochen worden — deshalb gibt es hier nichts freizugeben.</p>
+  {% if skript_fehler %}<p class="hinweis">Letzter Versuch: {{ skript_fehler }}</p>{% endif %}
+  <form method="post" action="/projekt/{{ name }}/skript/schreiben" style="margin-top:0.8rem">
+    <button type="submit" class="haupt">Skript neu schreiben</button>
+  </form>
+</div>
+{% endif %}
 <div class="aufbau">
   <div>
     {# Die Abschnitte werden erst eingesammelt und unten je nach Stand
