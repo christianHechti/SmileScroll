@@ -2381,8 +2381,8 @@ nicht gemessen; eine weitere Änderung ließe sich nicht mehr zuordnen.
 Oberfläche einen Satz änderte, verlor `thumbnail_text`, `thumbnail_prompt`,
 `ranking_titel` und `prompt_fassung`: `web/app.py::_texte_uebernehmen` baute
 das Skript neu, statt es zu kopieren. Auf der Tafel im ersten Bild stand dann
-der Titel. Betroffen: Kosovo, Murmeltier, Koala, NRW-Kitajahr, Brustkrebs
-São Paulo, Spirulina. Derselbe Fehler war in `read_markdown_edits` schon
+der Titel. Betroffen: NRW-Kitajahr, Brustkrebs São Paulo, Spirulina; vermutlich
+auch Kosovo, Murmeltier und Koala. Derselbe Fehler war in `read_markdown_edits` schon
 behoben, in der Oberfläche nicht.
 
 **Außerdem in Stufe 2:**
