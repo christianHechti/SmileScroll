@@ -1127,14 +1127,16 @@ def zahlen(
     jetzt = datetime.now(UTC)
 
     table = Table(box=None, padding=(0, 2))
-    rechts = ("Aufrufe", "Ø s", "Ø gesehen")
+    rechts = ("Aufrufe", "geblieben", "Ø s", "Ø gesehen")
     for spalte in ("online seit", *rechts, "Fassung", "Titel"):
         table.add_column(spalte, justify="right" if spalte in rechts else "left")
     for z in sorted(werte, key=lambda v: v.veroeffentlicht, reverse=True):
         a = z.analytics
+        geblieben = zahlenmod.geblieben_prozent(z)
         table.add_row(
             z.veroeffentlicht[:10],
             str(z.aufrufe),
+            f"{geblieben:.0f} %" if geblieben is not None else "–",
             f"{a['averageViewDuration']:.0f}" if "averageViewDuration" in a else "–",
             f"{a['averageViewPercentage']:.0f} %" if "averageViewPercentage" in a else "–",
             "Rückblick" if z.rueckblick else (f"v{z.prompt_fassung}" if z.prompt_fassung else ""),
@@ -1149,8 +1151,10 @@ def zahlen(
     for g in zahlenmod.nach_fassung(werte, jetzt, min_alter):
         p = g.median_gesehen_prozent
         gesehen = f", Ø gesehen {p:.0f} %" if p is not None else ""
-        median = f"Median {g.median_aufrufe:.0f} Aufrufe"
-        out.print(f"  {g.name:12} {g.anzahl:3} Videos, {median}{gesehen}")
+        b = g.median_geblieben_prozent
+        geblieben = f", geblieben {b:.0f} %" if b is not None else ""
+        median = f"Median {g.median_aufrufe:.0f} Aufrufe, {g.unter_100} unter 100"
+        out.print(f"  {g.name:12} {g.anzahl:3} Videos, {median}{geblieben}{gesehen}")
     out.print(f"\n[dim]Gespeichert: {pfad}[/dim]")
 
 

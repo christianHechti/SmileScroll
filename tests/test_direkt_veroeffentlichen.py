@@ -185,6 +185,23 @@ def test_vorhandene_hashtags_im_titel_werden_nicht_verdoppelt():
     assert titel == "Elche #GoodNews #gutenachrichten"
 
 
+def test_sprache_des_kanals_geht_mit():
+    snippet = youtube.metadaten(Felder("T", "", []), UploadCfg(), sprache="de")["snippet"]
+    assert snippet["defaultLanguage"] == "de"
+    assert snippet["defaultAudioLanguage"] == "de"
+    assert "defaultLanguage" not in youtube.metadaten(Felder("T", "", []), UploadCfg())["snippet"]
+
+
+def test_der_knopf_nimmt_die_sprache_aus_style(projekt, style):
+    _verbunden(style, "youtube")
+    api = Plattformen()
+
+    veroeffentlichen(projekt, style, ["youtube"], client=api.client())
+
+    start = next(a for a in api.anfragen if str(a.url).startswith(youtube.UPLOAD))
+    assert json.loads(start.content)["snippet"]["defaultAudioLanguage"] == style.channel.language
+
+
 def test_geplanter_upload_bestellt_privat_mit_startzeit():
     um = datetime(2026, 11, 6, 17, 0, tzinfo=timezone(timedelta(hours=1)))
     meta = youtube.metadaten(Felder("Titel", "Text", []), UploadCfg(), um)

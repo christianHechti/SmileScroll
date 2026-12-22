@@ -2330,3 +2330,47 @@ versprochene „zweite Versuch auf der Projektseite" hatte keinen Knopf.
 
 Vorhandene leere Projekte landen von selbst im neuen Abschnitt; einen Grund
 zeigen sie nicht, weil er damals nicht vermerkt wurde.
+
+## 55. Durchgang mit dem YouTube-Skill (22.12.2026)
+
+Anlass: Christian wollte SmileScroll mit allen 14 Teilen des Skills
+`/youtube` (PR 2, Dritthersteller) optimiert haben. Ausgewertet sind die
+Zahlen aus den Abschnitten 11 bis 52; neuere lagen nicht vor.
+
+**Was die eigenen Zahlen zum Rat des Skills sagen:**
+
+- *„KI-Stimme kostet 70 Prozent Bindung"* — bei uns nicht zu sehen. TikTok,
+  Ø Wiedergabe im Median: eigene Stimme 4,97 s (7 Kurzvideos, Abschnitt 42),
+  Klonstimme 4,83 s (13 Kurzvideos, Abschnitte 42, 49, 51). Nicht
+  herausgerechnet: Thema und Zeitraum.
+- *„Angesehen statt weggewischt entscheidet"* — nur zum Teil. Über alle 20
+  Shorts aus Abschnitt 42 kein Zusammenhang mit den Aufrufen (Spearman −0,22),
+  unter den 12 mit mindestens 100 Aufrufen schon (+0,62). Kleine Stichprobe,
+  und die Auswahl nach Aufrufen kann den Wert verzerren.
+- *1 bis 3 Shorts am Tag* — nicht übernommen. Die Rückblicke brachen ein, als
+  es mehr wurden (Abschnitt 52), und YouTubes Regel gegen massenhaft
+  hergestellte Inhalte nennt Bilderfolgen und Vorlagen ausdrücklich.
+
+**Geändert:**
+
+- **Sprache beim Upload.** `defaultLanguage` und `defaultAudioLanguage` kommen
+  aus `channel.language`. Bisher fehlte beides, YouTube musste raten. Laut
+  Dokumentation sind die Felder nicht „output only"; gegen die echte API noch
+  nicht gelaufen.
+- **Eigener Titel je Rückblick** (`rueckblick.upload_titel`): „Taucher bergen
+  Geisternetze – 3 gute Nachrichten der Woche". Vorn steht die Nachricht, die
+  im Video zuerst läuft, nicht Platz 1. Der Satz im ersten Bild bleibt. Das
+  ist der „nächste Hebel" aus Abschnitt 53. Gilt für neu angelegte.
+- **`shorts zahlen`** zeigt je Video „geblieben" (Engaged Views je Aufruf) und
+  je Prompt-Fassung den Median davon und wie viele unter 100 Aufrufen blieben.
+  Ein Ersatz für „angesehen statt weggewischt", nicht derselbe Wert.
+
+**Absichtlich nicht geändert:** der Skript-Prompt und der Schnitt. v24 ist noch
+nicht gemessen; eine weitere Änderung ließe sich nicht mehr zuordnen.
+
+**Danach, einzeln und in dieser Reihenfolge**, je vier bis fünf Videos:
+1. Erster Schnitt früher: `render.erster_schnitt_s` von 1,5 auf 0,8. Die
+   meisten hören bei 0:01 bis 0:02 auf, der Schnitt kommt oft zu spät.
+2. In den ersten Sekunden nur ein Text: kein Untertitel, solange die Tafel
+   steht (Abschnitt 42 nennt die zwei gleichzeitigen Texte als Auffälligkeit).
+   Dafür fehlt noch ein Schalter.

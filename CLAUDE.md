@@ -25,7 +25,7 @@ hält das jetzt fest.
 ## Befehle
 
 ```bash
-uv run pytest                  # 484 Tests, muss grün sein
+uv run pytest                  # 489 Tests, muss grün sein
 uv run ruff check src/ tests/
 uv run shorts web              # Oberfläche auf http://127.0.0.1:8765 (läuft als Dienst, s. u.)
 uv run shorts list
