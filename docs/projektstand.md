@@ -2374,3 +2374,38 @@ nicht gemessen; eine weitere Änderung ließe sich nicht mehr zuordnen.
 2. In den ersten Sekunden nur ein Text: kein Untertitel, solange die Tafel
    steht (Abschnitt 42 nennt die zwei gleichzeitigen Texte als Auffälligkeit).
    Dafür fehlt noch ein Schalter.
+
+### Zweiter Durchgang mit den Zahlen vom Mac (22.12.2026, abends)
+
+**Fehler gefunden: Textänderung löscht die Tafel.** Wer beim Freigeben in der
+Oberfläche einen Satz änderte, verlor `thumbnail_text`, `thumbnail_prompt`,
+`ranking_titel` und `prompt_fassung`: `web/app.py::_texte_uebernehmen` baute
+das Skript neu, statt es zu kopieren. Auf der Tafel im ersten Bild stand dann
+der Titel. Betroffen: Kosovo, Murmeltier, Koala, NRW-Kitajahr, Brustkrebs
+São Paulo, Spirulina. Derselbe Fehler war in `read_markdown_edits` schon
+behoben, in der Oberfläche nicht.
+
+**Außerdem in Stufe 2:**
+- Lässt das Modell `thumbnail_text` oder `ranking_titel` aus (Tattoos,
+  Weihnachtslichter, Yurok), wird neu versucht. Fehlt das Feld auch im dritten
+  Anlauf, wird das Skript trotzdem übernommen.
+- Schreibt das Modell in Ersatzschreibung (Ruanda: „fuer", „zurueck"), werden
+  die Umlaute ergänzt. Nur bei eindeutigen Formen, sonst würde aus „Venezuela"
+  ein „Venezüla".
+
+**Zahlen** (YouTube 21.12.2026, 95 Kurzvideos bis 18.12., Median der Aufrufe):
+- ab 25 s Länge 219,5 (42 Videos), darunter 108 (53). Nur Oktober: 238 (18)
+  gegen 142 (8). Länge und Zeitraum sind nicht getrennt.
+- seit 1.11.: Themen aus Deutschland 129 (11), übrige 68 (35). Von Hand
+  zugeordnet; alle Ausreißer über 500 stammen aus der zweiten Gruppe.
+- „Geblieben" erklärt die Aufrufe nicht: 31,6 % bei Videos ab 100 Aufrufen,
+  36,1 % bei denen darunter.
+
+**Vergleich mit anderen Kanälen** (YouTube, 22.12.2026): AliTube (4.130
+Abonnenten, deutsch) nennt im Wochenrückblick zuerst eine Nachricht,
+„Rekordstrafe für TikTok + 4 gute Nachrichten der Woche", und liegt bei 227
+bis 1.427 Aufrufen. @Good__News (556.000, englisch) veröffentlicht fast nur
+Listen mit fünf bis sechs Nachrichten. TikTok ließ sich nicht vergleichen.
+
+**Offen:** Die Themensuche erkennt dieselbe Meldung aus zwei Quellen nicht
+(Feinstaub lief zweimal).

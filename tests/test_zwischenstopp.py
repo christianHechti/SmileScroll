@@ -76,6 +76,28 @@ def test_freigeben_geht_ohne_pruefbericht(erzeugt, style):
     assert erzeugt.read_state().approved
 
 
+def test_textaenderung_beim_freigeben_behaelt_die_tafel(erzeugt, style):
+    """Bis 22.12.2026 baute die Oberflaeche das Skript neu und verlor dabei
+    Tafelsatz, Vorschaubild, Rangtitel und Prompt-Fassung."""
+    felder = {
+        "thumbnail_prompt": "a steppe",
+        "thumbnail_text": "Saiga gerettet",
+        "ranking_titel": "Saiga wieder da",
+        "prompt_fassung": 24,
+    }
+    erzeugt.write_script(make_script(**felder))
+    client = TestClient(erstelle_app(style), follow_redirects=False)
+
+    client.post(
+        f"/projekt/{erzeugt.path.name}/freigeben", data={"segment_3": "Ein ganz neuer Satz."}
+    )
+
+    skript = erzeugt.read_script()
+    assert skript.segments[2].text == "Ein ganz neuer Satz."
+    assert skript.revision == 1
+    assert {k: getattr(skript, k) for k in felder} == felder
+
+
 def test_freigegebenes_skript_zeigt_keinen_freigabeknopf(erzeugt, style):
     zustand = erzeugt.read_state()
     zustand.approved = True

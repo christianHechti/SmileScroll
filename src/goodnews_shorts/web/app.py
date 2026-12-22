@@ -1920,18 +1920,10 @@ def _texte_uebernehmen(skript: Script, texte: dict[int, str]) -> tuple[Script, l
         )
     if not geaendert:
         return skript, []
+    # Kopie statt Neubau: Der Neubau verlor bis 22.12.2026 still Tafelsatz,
+    # Vorschaubild, Rangtitel und Prompt-Fassung (Abschnitt 55).
     return (
-        Script(
-            slug=skript.slug,
-            title=skript.title,
-            description=skript.description,
-            hashtags=skript.hashtags,
-            segments=segmente,
-            source_url=skript.source_url,
-            source_title=skript.source_title,
-            generated_at=skript.generated_at,
-            revision=skript.revision + 1,
-        ),
+        skript.model_copy(update={"segments": segmente, "revision": skript.revision + 1}),
         geaendert,
     )
 
