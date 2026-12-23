@@ -24,6 +24,8 @@ def _draft_from(script) -> ScriptDraft:
             )
             for s in script.segments
         ],
+        thumbnail_text=script.thumbnail_text or "Saiga gerettet",
+        ranking_titel=script.ranking_titel or "Saiga wieder da",
     )
 
 
@@ -351,3 +353,46 @@ def test_rueckuebernahme_behaelt_vorschaubild_und_fassung(tmp_path):
     assert updated.thumbnail_prompt == "a steppe"
     assert updated.thumbnail_text == "Saiga gerettet"
     assert updated.prompt_fassung == 21
+
+
+def test_fehlender_tafelsatz_wird_neu_versucht(monkeypatch, article, style):
+    gut = _draft_from(make_script())
+    ohne = gut.model_copy(update={"thumbnail_text": None})
+    calls = _mock(monkeypatch, ohne, gut)
+
+    skript = s_script.generate(article, style)
+
+    assert len(calls) == 2
+    assert "thumbnail_text" in calls[1]["user"]
+    assert skript.thumbnail_text == "Saiga gerettet"
+
+
+def test_ohne_tafelsatz_bleibt_das_skript_brauchbar(monkeypatch, article, style):
+    """Laesst das Modell das Feld dreimal weg, gibt es trotzdem ein Skript."""
+    ohne = _draft_from(make_script()).model_copy(update={"ranking_titel": ""})
+    calls = _mock(monkeypatch, ohne)
+
+    skript = s_script.generate(article, style)
+
+    assert len(calls) == s_script.MAX_ATTEMPTS
+    assert skript.ranking_titel is None
+
+
+def test_ersatzschreibung_des_modells_bekommt_umlaute(monkeypatch, article, style):
+    """Ruanda-Skript, 11.12.2026: "fuer", "waehrend", "zurueck"."""
+    entwurf = _draft_from(make_script()).model_copy(
+        update={"title": "Medikament fuer sechs Monate", "thumbnail_text": "Zurueck im Leben"}
+    )
+    _mock(monkeypatch, entwurf)
+
+    skript = s_script.generate(article, style)
+
+    assert skript.title == "Medikament für sechs Monate"
+    assert skript.thumbnail_text == "Zurück im Leben"
+
+
+def test_eigennamen_bleiben_ohne_ersatzschreibung(monkeypatch, article, style):
+    entwurf = _draft_from(make_script()).model_copy(update={"title": "Venezuela pflanzt Bäume"})
+    _mock(monkeypatch, entwurf)
+
+    assert s_script.generate(article, style).title == "Venezuela pflanzt Bäume"

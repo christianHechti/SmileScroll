@@ -149,7 +149,8 @@ def veroeffentlichen(
                 token = gueltiges_token(plattform, ablage, client)
                 notiz(f"{name}: Video wird hochgeladen")
                 ergebnis = youtube.hochladen(
-                    client, token, projekt.mp4, felder, style.upload, geplant
+                    client, token, projekt.mp4, felder, style.upload, geplant,
+                    sprache=style.channel.language,
                 )
             except UploadError as exc:
                 notiz(f"{name}: {exc.message}")

@@ -290,6 +290,12 @@ def anlegen(
             neu = len(segmente) + 1
             segmente.append(seg.model_copy(update={"index": neu, "punchline": False}))
             zuordnung.append((teil, seg.index, neu))
+    # Der Aufmacher ist die Nachricht, die zuerst laeuft: Der Titel haelt damit
+    # sofort, was er verspricht, und verraet Platz 1 nicht.
+    upload_titel = (cfg.upload_titel or cfg.titel).format(
+        anzahl=anzahl, aufmacher=kapitel[0]["kurz"]
+    )
+
     # Die Pointe von Platz 1 ist die Pointe des Ganzen.
     segmente[-1] = segmente[-1].model_copy(update={"punchline": True})
 
@@ -311,14 +317,14 @@ def anlegen(
     slug = slugify(f"rueckblick-kw{datum.isocalendar().week}")
     skript = Script(
         slug=slug,
-        title=titel,
+        title=upload_titel,
         description=beschreibung,
         hashtags=hashtags[:8],
         segments=segmente,
         thumbnail_text=titel,
         generated_at=datum,
     )
-    artikel = Article(url="", title=titel, text=beschreibung, fetched_at=datum)
+    artikel = Article(url="", title=upload_titel, text=beschreibung, fetched_at=datum)
 
     projekt = Project.create(ausgabe, slug=slug, url="")
     projekt.write_article(artikel)

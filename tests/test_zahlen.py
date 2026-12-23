@@ -166,6 +166,22 @@ def test_median_je_fassung_ohne_rueckblicke_und_junge(tmp_path):
     ]
 
 
+def test_geblieben_ist_engaged_je_aufruf():
+    def v(aufrufe, **analytics):
+        return zahlen.VideoZahlen(
+            "a", "x", "2026-12-01T16:00:00+00:00", 24, aufrufe, 0, 0, analytics
+        )
+
+    assert zahlen.geblieben_prozent(v(200, views=100, engagedViews=40)) == 40
+    assert zahlen.geblieben_prozent(v(200, views=100)) is None
+    assert zahlen.geblieben_prozent(v(0, views=0, engagedViews=0)) is None
+
+    werte = [v(50, views=50, engagedViews=10), v(300, views=300, engagedViews=120), v(99)]
+    (g,) = zahlen.nach_fassung(werte, datetime(2026, 12, 11, tzinfo=UTC), 2)
+    assert g.median_geblieben_prozent == 30
+    assert g.unter_100 == 2
+
+
 def test_speichern(tmp_path):
     z = zahlen.VideoZahlen("a", "x", "2026-12-01T16:00:00+00:00", 24, 5, 0, 0)
     pfad = zahlen.speichern([z], tmp_path / "zahlen", datetime(2026, 12, 11, 9, 30, tzinfo=UTC))

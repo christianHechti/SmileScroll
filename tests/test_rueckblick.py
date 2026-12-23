@@ -74,7 +74,9 @@ def test_countdown_von_platz_drei_bis_platz_eins(style, drei):
     assert skript.segments[2].text == make_script().segments[0].text
     # Die Pointe von Platz 1 ist die Pointe des Ganzen.
     assert [s.index for s in skript.segments if s.punchline] == [19]
-    assert skript.title == "3 gute Nachrichten der Woche"
+    # Der Titel nennt die Nachricht, die zuerst laeuft (Platz 3), nicht Platz 1.
+    assert skript.title == "Satz mensen – 3 gute Nachrichten der Woche"
+    assert skript.thumbnail_text == "3 gute Nachrichten der Woche"
     assert skript.description.startswith("Platz 3: Titel mensen\nPlatz 2: Titel e-autos")
 
 
@@ -90,6 +92,21 @@ def test_bilder_aufnahmen_und_zuschnitt_werden_umnummeriert(style, drei):
     assert zuschnitt_lesen(ordner)[13] == (0.0, 0.3)
     assert all(p.segment_image(n).exists() for n in range(1, 20))
     assert p.thumbnail.exists()
+
+
+def test_ohne_upload_titel_bleibt_der_feste_titel(style, drei):
+    ausgabe, teile = drei
+    style.rueckblick.upload_titel = ""
+    p = rueckblick.anlegen(teile, "Drei Dinge.", ausgabe, style)
+    assert p.read_script().title == "3 gute Nachrichten der Woche"
+
+
+def test_titel_nimmt_den_kurztext_aus_dem_formular(style, drei):
+    ausgabe, teile = drei
+    kurz = {teile[2].path.name: "Mensen kochen klimafreundlich"}
+    p = rueckblick.anlegen(teile, "Drei Dinge.", ausgabe, style, kurz)
+    titel = p.read_script().title
+    assert titel == "Mensen kochen klimafreundlich – 3 gute Nachrichten der Woche"
 
 
 def test_einstieg_und_platz_ansagen_fehlen_beim_ersten_mal(style, drei):

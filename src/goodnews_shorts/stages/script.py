@@ -24,6 +24,7 @@ from ..llm import structured
 from ..log import get
 from ..models import Article, Script, Segment, SegmentRole
 from ..project import slugify
+from ..umlaute import ersatzschreibungen
 
 log = get(__name__)
 
@@ -202,6 +203,37 @@ def _budget_complaints(script: Script, style: Style) -> list[str]:
     return out
 
 
+def _fehlende_felder(script: Script) -> list[str]:
+    """Felder, die das Modell gelegentlich auslaesst (sw-coder-xhigh, 12/2026).
+
+    Ohne sie steht der lange Titel auf der Tafel im ersten Bild. Ein Grund
+    fuer einen neuen Versuch, aber keiner, das Skript zu verwerfen.
+    """
+    out = []
+    if not script.thumbnail_text:
+        out.append("Das Feld thumbnail_text fehlt: der Satz auf der Tafel im ersten Bild.")
+    if not script.ranking_titel:
+        out.append("Das Feld ranking_titel fehlt: drei bis vier Woerter fuer den Rueckblick.")
+    return out
+
+
+def _echte_umlaute(script: Script) -> Script:
+    """Schrieb das Modell in Ersatzschreibung, die Umlaute ergaenzen.
+
+    Nur wenn eine eindeutige Form vorkommt: ergaenzen() allein machte aus
+    "Venezuela" ein "Venezüla", und hier liest niemand die Aenderungen mit.
+    """
+    texte = [s.text for s in script.segments]
+    texte += [script.title, script.description, script.thumbnail_text, script.ranking_titel]
+    if not any(ersatzschreibungen(t) for t in texte if t):
+        return script
+    from ..handbetrieb import umlaute_ergaenzen
+
+    neu, hinweise = umlaute_ergaenzen(script)
+    log.warning("Skript in Ersatzschreibung, Umlaute ergaenzt", hinweise=hinweise)
+    return neu
+
+
 def generate(article: Article, style: Style, *, on_cost=None) -> Script:
     """Stufe 2. Bis zu drei Anlaeufe, jeder mit den Beanstandungen des vorigen."""
     log.info("Stufe 2: Skriptgenerierung", modell=style.llm.skript_model)
@@ -220,6 +252,8 @@ def generate(article: Article, style: Style, *, on_cost=None) -> Script:
     complaints: list[str] = []
     last_error: str = ""
     voriger: ScriptDraft | None = None
+    # Brauchbar, nur ohne Tafelsatz oder Rangtitel: besser als kein Skript.
+    unvollstaendig: Script | None = None
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         user = base_user
@@ -263,7 +297,12 @@ def generate(article: Article, style: Style, *, on_cost=None) -> Script:
             log.warning("Struktur verfehlt", versuch=attempt, grund=last_error)
             continue
 
+        script = _echte_umlaute(script)
         complaints = _budget_complaints(script, style)
+        if not complaints:
+            complaints = _fehlende_felder(script)
+            if complaints:
+                unvollstaendig = script
         if not complaints:
             log.info(
                 "Skript erzeugt",
@@ -275,6 +314,10 @@ def generate(article: Article, style: Style, *, on_cost=None) -> Script:
 
         last_error = "; ".join(complaints)
         log.warning("Vorgaben verfehlt", versuch=attempt, grund=last_error)
+
+    if unvollstaendig is not None:
+        log.warning("Skript ohne alle Felder uebernommen", grund=_fehlende_felder(unvollstaendig))
+        return unvollstaendig
 
     raise ScriptError(
         f"Nach {MAX_ATTEMPTS} Versuchen kein brauchbares Skript: {last_error}",

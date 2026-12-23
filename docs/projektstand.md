@@ -2330,3 +2330,100 @@ versprochene „zweite Versuch auf der Projektseite" hatte keinen Knopf.
 
 Vorhandene leere Projekte landen von selbst im neuen Abschnitt; einen Grund
 zeigen sie nicht, weil er damals nicht vermerkt wurde.
+
+## 55. Durchgang mit dem YouTube-Skill (22.12.2026)
+
+Anlass: Christian wollte SmileScroll mit allen 14 Teilen des Skills
+`/youtube` (PR 2, Dritthersteller) optimiert haben. Ausgewertet sind die
+Zahlen aus den Abschnitten 11 bis 52; neuere lagen nicht vor.
+
+**Was die eigenen Zahlen zum Rat des Skills sagen:**
+
+- *„KI-Stimme kostet 70 Prozent Bindung"* — bei uns nicht zu sehen. TikTok,
+  Ø Wiedergabe im Median: eigene Stimme 4,97 s (7 Kurzvideos, Abschnitt 42),
+  Klonstimme 4,83 s (13 Kurzvideos, Abschnitte 42, 49, 51). Nicht
+  herausgerechnet: Thema und Zeitraum.
+- *„Angesehen statt weggewischt entscheidet"* — nur zum Teil. Über alle 20
+  Shorts aus Abschnitt 42 kein Zusammenhang mit den Aufrufen (Spearman −0,22),
+  unter den 12 mit mindestens 100 Aufrufen schon (+0,62). Kleine Stichprobe,
+  und die Auswahl nach Aufrufen kann den Wert verzerren.
+- *1 bis 3 Shorts am Tag* — nicht übernommen. Die Rückblicke brachen ein, als
+  es mehr wurden (Abschnitt 52), und YouTubes Regel gegen massenhaft
+  hergestellte Inhalte nennt Bilderfolgen und Vorlagen ausdrücklich.
+
+**Geändert:**
+
+- **Sprache beim Upload.** `defaultLanguage` und `defaultAudioLanguage` kommen
+  aus `channel.language`. Bisher fehlte beides, YouTube musste raten. Laut
+  Dokumentation sind die Felder nicht „output only"; gegen die echte API noch
+  nicht gelaufen.
+- **Eigener Titel je Rückblick** (`rueckblick.upload_titel`): „Taucher bergen
+  Geisternetze – 3 gute Nachrichten der Woche". Vorn steht die Nachricht, die
+  im Video zuerst läuft, nicht Platz 1. Der Satz im ersten Bild bleibt. Das
+  ist der „nächste Hebel" aus Abschnitt 53. Gilt für neu angelegte.
+- **`shorts zahlen`** zeigt je Video „geblieben" (Engaged Views je Aufruf) und
+  je Prompt-Fassung den Median davon und wie viele unter 100 Aufrufen blieben.
+  Ein Ersatz für „angesehen statt weggewischt", nicht derselbe Wert.
+
+**Absichtlich nicht geändert:** der Skript-Prompt und der Schnitt. v24 ist noch
+nicht gemessen; eine weitere Änderung ließe sich nicht mehr zuordnen.
+
+**Danach, einzeln und in dieser Reihenfolge**, je vier bis fünf Videos:
+1. Erster Schnitt früher: `render.erster_schnitt_s` von 1,5 auf 0,8. Die
+   meisten hören bei 0:01 bis 0:02 auf, der Schnitt kommt oft zu spät.
+2. In den ersten Sekunden nur ein Text: kein Untertitel, solange die Tafel
+   steht (Abschnitt 42 nennt die zwei gleichzeitigen Texte als Auffälligkeit).
+   Dafür fehlt noch ein Schalter.
+
+### Zweiter Durchgang mit den Zahlen vom Mac (22.12.2026, abends)
+
+**Fehler gefunden: Textänderung löscht die Tafel.** Wer beim Freigeben in der
+Oberfläche einen Satz änderte, verlor `thumbnail_text`, `thumbnail_prompt`,
+`ranking_titel` und `prompt_fassung`: `web/app.py::_texte_uebernehmen` baute
+das Skript neu, statt es zu kopieren. Auf der Tafel im ersten Bild stand dann
+der Titel. Betroffen: NRW-Kitajahr, Brustkrebs São Paulo, Spirulina; vermutlich
+auch Kosovo, Murmeltier und Koala. Derselbe Fehler war in `read_markdown_edits` schon
+behoben, in der Oberfläche nicht.
+
+**Außerdem in Stufe 2:**
+- Lässt das Modell `thumbnail_text` oder `ranking_titel` aus (Tattoos,
+  Weihnachtslichter, Yurok), wird neu versucht. Fehlt das Feld auch im dritten
+  Anlauf, wird das Skript trotzdem übernommen.
+- Schreibt das Modell in Ersatzschreibung (Ruanda: „fuer", „zurueck"), werden
+  die Umlaute ergänzt. Nur bei eindeutigen Formen, sonst würde aus „Venezuela"
+  ein „Venezüla".
+
+**Zahlen** (YouTube 21.12.2026, 95 Kurzvideos bis 18.12., Median der Aufrufe):
+- ab 25 s Länge 219,5 (42 Videos), darunter 108 (53). Nur Oktober: 238 (18)
+  gegen 142 (8). Länge und Zeitraum sind nicht getrennt.
+- seit 1.11.: Themen aus Deutschland 129 (11), übrige 68 (35). Von Hand
+  zugeordnet; alle Ausreißer über 500 stammen aus der zweiten Gruppe.
+- „Geblieben" erklärt die Aufrufe nicht: 31,6 % bei Videos ab 100 Aufrufen,
+  36,1 % bei denen darunter.
+
+**Vergleich mit anderen Kanälen** (YouTube, 22.12.2026): AliTube (4.130
+Abonnenten, deutsch) nennt im Wochenrückblick zuerst eine Nachricht,
+„Rekordstrafe für TikTok + 4 gute Nachrichten der Woche", und liegt bei 227
+bis 1.427 Aufrufen. @Good__News (556.000, englisch) veröffentlicht fast nur
+Listen mit fünf bis sechs Nachrichten. TikTok ließ sich nicht vergleichen.
+
+**Offen:** Die Themensuche erkennt dieselbe Meldung aus zwei Quellen nicht
+(Feinstaub lief zweimal).
+
+### Konkurrenz genauer angesehen (23.12.2026)
+
+YouTube-Shorts, Median der Aufrufe der letzten Videos, abgelesen auf den
+Kanalseiten: Gutes vom Tag 832 (16 Videos, 12 Abonnenten), Konstantin Gritzner
+758 (7), AliTube-Rückblicke 374 (6), SmileScroll 106 (16), Weltlichter 73 (16),
+Endlich gute Nachrichten 35 (10), Gute Nachrichten direkt 6 (16).
+
+Bester Vergleich, weil dieselbe Nachricht (Wildtierbrücke): „die kein Mensch
+benutzen soll" 1.097 Aufrufe, „Die größte Wildtierbrücke der Welt ist offen"
+27. Beide sind animiert und 45 s lang; Bewegung und Länge allein reichen also
+nicht. Die Gründe sind Vermutungen, die Bindung fremder Kanäle ist nicht
+sichtbar.
+
+**Kandidaten, noch nicht umgesetzt:** Hook ohne Vorwissen und mit Vergleich aus
+dem Alltag, keine unerklärten Fremdnamen (nächste Prompt-Fassung, nach der
+Messung von v24); Rückblick reißt Platz 1 im ersten Satz an; kein Untertitel,
+solange die Tafel steht; Bewegung im ersten Bild.

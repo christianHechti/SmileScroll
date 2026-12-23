@@ -156,8 +156,13 @@ def startzeit(geplant: datetime) -> str:
     return geplant.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def metadaten(felder: Felder, cfg: UploadCfg, geplant: datetime | None = None) -> dict:
+def metadaten(
+    felder: Felder, cfg: UploadCfg, geplant: datetime | None = None, sprache: str = ""
+) -> dict:
     """Die Felder fuer den Upload.
+
+    ``sprache`` ist die des Kanals: Titel, Beschreibung und Ton. Leer laesst
+    die Angabe weg, dann raet YouTube.
 
     Mit ``geplant`` laedt YouTube das Video privat hoch und schaltet es zur
     Startzeit selbst frei -- publishAt verlangt privacyStatus "private".
@@ -173,15 +178,16 @@ def metadaten(felder: Felder, cfg: UploadCfg, geplant: datetime | None = None) -
     }
     if geplant:
         status["publishAt"] = startzeit(geplant)
-    return {
-        "snippet": {
-            "title": titel,
-            "description": _kuerze_bytes(_sauber(beschreibung), BESCHREIBUNG_MAX_BYTES),
-            "tags": _tags(felder.hashtags),
-            "categoryId": cfg.youtube_kategorie,
-        },
-        "status": status,
+    snippet = {
+        "title": titel,
+        "description": _kuerze_bytes(_sauber(beschreibung), BESCHREIBUNG_MAX_BYTES),
+        "tags": _tags(felder.hashtags),
+        "categoryId": cfg.youtube_kategorie,
     }
+    if sprache:
+        snippet["defaultLanguage"] = sprache
+        snippet["defaultAudioLanguage"] = sprache
+    return {"snippet": snippet, "status": status}
 
 
 def hochladen(
@@ -191,6 +197,7 @@ def hochladen(
     felder: Felder,
     cfg: UploadCfg,
     geplant: datetime | None = None,
+    sprache: str = "",
 ) -> Ergebnis:
     """Fortsetzbarer Upload in zwei Schritten: anmelden, dann die Datei am Stueck.
 
@@ -206,7 +213,7 @@ def hochladen(
             "X-Upload-Content-Length": str(groesse),
             "X-Upload-Content-Type": "video/mp4",
         },
-        json=metadaten(felder, cfg, geplant),
+        json=metadaten(felder, cfg, geplant, sprache),
     )
     pruefe_antwort(start, "Anmelden des YouTube-Uploads")
     ziel = start.headers.get("Location")

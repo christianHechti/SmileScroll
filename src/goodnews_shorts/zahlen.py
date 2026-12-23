@@ -249,12 +249,28 @@ def speichern(zahlen: list[VideoZahlen], ordner: Path, jetzt: datetime | None = 
     return pfad
 
 
+def geblieben_prozent(z: VideoZahlen) -> float | None:
+    """Engaged Views je Aufruf, beides aus der Analytics-API und damit vom
+    selben Stand. None, wenn eins fehlt oder es noch keine Aufrufe gibt."""
+    aufrufe = z.analytics.get("views")
+    engagiert = z.analytics.get("engagedViews")
+    if not aufrufe or engagiert is None:
+        return None
+    return 100 * engagiert / aufrufe
+
+
 @dataclass
 class Gruppe:
     name: str
     anzahl: int
     median_aufrufe: float
     median_gesehen_prozent: float | None
+    # Anteil der Aufrufe, die ueber die ersten Sekunden hinausgingen. Der beste
+    # Ersatz per API fuer "angesehen statt weggewischt" aus Studio, aber nicht
+    # derselbe Wert.
+    median_geblieben_prozent: float | None = None
+    # Videos, die in der ersten Testgruppe steckengeblieben sind.
+    unter_100: int = 0
 
 
 def nach_fassung(zahlen: list[VideoZahlen], jetzt: datetime, min_alter_tage: float) -> list[Gruppe]:
@@ -275,12 +291,15 @@ def nach_fassung(zahlen: list[VideoZahlen], jetzt: datetime, min_alter_tage: flo
             for v in vs
             if "averageViewPercentage" in v.analytics
         ]
+        geblieben = [p for v in vs if (p := geblieben_prozent(v)) is not None]
         out.append(
             Gruppe(
                 name,
                 len(vs),
                 statistics.median(v.aufrufe for v in vs),
                 statistics.median(prozente) if prozente else None,
+                statistics.median(geblieben) if geblieben else None,
+                sum(v.aufrufe < 100 for v in vs),
             )
         )
     return out

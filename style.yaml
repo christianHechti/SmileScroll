@@ -762,8 +762,13 @@ nachtlauf:
 # deren Bilder und Aufnahmen und braucht nur einen eingesprochenen
 # Einstiegssatz -- kein neues Bild, keine Rechenzeit in der Nacht.
 rueckblick:
-  # Titel und Satz im ersten Bild. {anzahl} wird ersetzt.
+  # Satz im ersten Bild. {anzahl} wird ersetzt.
   titel: "{anzahl} gute Nachrichten der Woche"
+  # Titel beim Hochladen, seit 22.12.2026 je Rueckblick ein anderer: Bis dahin
+  # hiessen alle gleich (projektstand Abschnitte 52 und 55). {aufmacher} ist
+  # der Ranglisten-Kurztext der Nachricht, die im Video zuerst laeuft -- nicht
+  # Platz 1, sonst waere der Countdown verraten. Leer: wie `titel`.
+  upload_titel: "{aufmacher} – {anzahl} gute Nachrichten der Woche"
   # Vorschlag fuer den Einstiegssatz -- im Formular aenderbar.
   einleitung: "{anzahl} Dinge, die diese Woche besser geworden sind."
   # Countdown (seit 20.10.2026): Platz 3, Platz 2, Platz 1 -- die beste

@@ -737,8 +737,11 @@ class RanglisteCfg(BaseModel):
 class RueckblickCfg(BaseModel):
     """Mehrere fertige Kurzvideos in einem langen (rueckblick.py)."""
 
-    # Titel des Videos und Satz im ersten Bild. {anzahl} wird ersetzt.
+    # Satz im ersten Bild. {anzahl} wird ersetzt.
     titel: str = "{anzahl} gute Nachrichten der Woche"
+    # Titel beim Hochladen. {aufmacher} ist der Kurztext der Nachricht, die im
+    # Video zuerst kommt, {anzahl} wie oben. Leer: derselbe Satz wie `titel`.
+    upload_titel: str = ""
     # Der Einstiegssatz, der eingesprochen wird. Vorschlag im Formular.
     einleitung: str = "{anzahl} Dinge, die diese Woche besser geworden sind."
     # Die Tafel auf der Platzkarte. {platz}, {anzahl}, {satz}.
