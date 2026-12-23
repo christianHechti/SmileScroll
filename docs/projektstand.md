@@ -2409,3 +2409,21 @@ Listen mit fünf bis sechs Nachrichten. TikTok ließ sich nicht vergleichen.
 
 **Offen:** Die Themensuche erkennt dieselbe Meldung aus zwei Quellen nicht
 (Feinstaub lief zweimal).
+
+### Konkurrenz genauer angesehen (23.12.2026)
+
+YouTube-Shorts, Median der Aufrufe der letzten Videos, abgelesen auf den
+Kanalseiten: Gutes vom Tag 832 (16 Videos, 12 Abonnenten), Konstantin Gritzner
+758 (7), AliTube-Rückblicke 374 (6), SmileScroll 106 (16), Weltlichter 73 (16),
+Endlich gute Nachrichten 35 (10), Gute Nachrichten direkt 6 (16).
+
+Bester Vergleich, weil dieselbe Nachricht (Wildtierbrücke): „die kein Mensch
+benutzen soll" 1.097 Aufrufe, „Die größte Wildtierbrücke der Welt ist offen"
+27. Beide sind animiert und 45 s lang; Bewegung und Länge allein reichen also
+nicht. Die Gründe sind Vermutungen, die Bindung fremder Kanäle ist nicht
+sichtbar.
+
+**Kandidaten, noch nicht umgesetzt:** Hook ohne Vorwissen und mit Vergleich aus
+dem Alltag, keine unerklärten Fremdnamen (nächste Prompt-Fassung, nach der
+Messung von v24); Rückblick reißt Platz 1 im ersten Satz an; kein Untertitel,
+solange die Tafel steht; Bewegung im ersten Bild.
